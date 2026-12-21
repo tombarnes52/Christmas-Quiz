@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Buzzer connection check</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/phone.css">
+<style>
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgba(0,0,0,.25); margin-bottom: 10px; }
+  .row b { flex: 1; font-size: 18px; }
+  .row span { font-weight: 800; font-size: 16px; }
+  .ok { color: #7FE39A; } .bad { color: #FF9C94; } .wait { color: var(--gold); }
+  #summary { font-family: var(--head); font-weight: 600; font-size: 22px; line-height: 1.3; margin: 18px 0; }
+  .small { color: var(--soft); font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body class="phone">
+<main id="app">
+  <p class="kicker">Christmas Quiz 2027</p>
+  <h1>Buzzer connection check</h1>
+  <p class="small">This tries each buzzer server from this device and network. It takes up to 10 seconds.</p>
+  <div id="rows"></div>
+  <p id="summary"></p>
+  <button class="btn primary" id="again" type="button">Run it again</button>
+  <p class="small" id="agent"></p>
+</main>
+<script src="assets/vendor/mqtt.min.js"></script>
+<script src="assets/js/shared.js"></script>
+<script>
+(function () {
+  const S = window.Shared;
+  const rows = document.getElementById("rows");
+  function run() {
+    rows.innerHTML = S.BROKERS.map((b) => `<div class="row" id="r_${b.id}"><b>${b.name} <small class="small">(port ${new URL(b.url.replace(/^wss/, "https")).port || 443})</small></b><span class="wait">Testing…</span></div>`).join("");
+    document.getElementById("summary").textContent = "";
+    let done = 0, good = [];
+    S.BROKERS.forEach((b) => {
+      const el = document.querySelector("#r_" + b.id + " span");
+      const t0 = performance.now();
+      const topic = "xmasquiz2027/check/" + S.rand(10);
+      let finished = false;
+      let conn = null;
+      const finish = (ok, text) => {
+        if (finished) return; finished = true;
+        el.className = ok ? "ok" : "bad"; el.textContent = text;
+        if (ok) good.push(b.name);
+        if (++done === S.BROKERS.length) {
+          document.getElementById("summary").textContent = good.length
+            ? "Buzzers can work on this network (" + good.join(", ") + ")."
+            : "No buzzer server got through on this network.";
+        }
+      };
+      S.probe(b, 9000, {
+        onMessage: (tp) => { if (tp === topic) { finish(true, "Works (" + Math.round(performance.now() - t0) + " ms)"); conn && conn.end(); } }
+      }).then((c) => {
+        conn = c;
+        c.client.subscribe(topic, { qos: 1 }, () => c.pub(topic, { hi: 1 }));
+        setTimeout(() => { finish(false, "Connected, but no reply"); c.end(); }, 5000);
+      }).catch(() => finish(false, "Blocked or down"));
+    });
+  }
+  document.getElementById("again").onclick = run;
+  document.getElementById("agent").textContent = navigator.userAgent;
+  run();
+})();
+</script>
+</body>
+</html>

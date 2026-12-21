@@ -96,6 +96,7 @@ body.in-setup #viewport, body.in-setup .bar { display: none; }
 .lobby-right { width: 560px; flex: none; text-align: center; position: relative; z-index: 2; }
 .qr-card { background: var(--cream); border-radius: 32px; padding: 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); }
 .qr-card svg { display: block; width: 100%; height: auto; }
+.qr-wait { color: var(--navy); font-family: var(--head); font-weight: 600; font-size: 36px; line-height: 1.25; padding: 150px 30px; margin: 0; text-align: center; }
 .qr-card svg path, .remote-qr svg path { fill: var(--navy); }
 .qr-cap { font-family: var(--head); font-weight: 600; font-size: 34px; margin-top: 28px !important; }
 .qr-code { font-family: var(--head); font-weight: 700; font-size: 84px; letter-spacing: .14em; color: var(--gold); line-height: 1.1; }

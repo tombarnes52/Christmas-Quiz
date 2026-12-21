@@ -21,29 +21,62 @@
     if (s === "online" && me) sendJoin();
   }
 
+  const waitFor = (fn, ms) => new Promise((res) => {
+    if (fn()) return res(true);
+    const t0 = Date.now();
+    const iv = setInterval(() => { if (fn()) { clearInterval(iv); res(true); } else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); } }, 100);
+  });
+
+  // Try the server the QR code named. If the quiz isn't there, look on every server at once.
   async function findQuiz() {
-    let list;
-    if (S.override) list = [{ id: "t", url: S.override }];
-    else if (brokerId && S.brokerById(brokerId)) list = [S.brokerById(brokerId)];
-    else list = S.BROKERS;
-    for (const b of list) {
+    setConn("connecting");
+    const want = S.override ? { id: "t", url: S.override } : S.brokerById(brokerId);
+    if (want) {
       try {
         let ref = null;
-        const c = await S.probe(b, 7000, { onMessage, onStatus: (s) => { if (ref && conn === ref) setConn(s); } });
-        ref = c;
-        c.sub(P() + "s");
-        if (list.length === 1) { conn = c; brokerId = b.id; setConn("online"); return true; }
-        const found = await new Promise((res) => {
-          const t = setTimeout(() => res(false), 3500);
-          const iv = setInterval(() => { if (state && state.code === code) { clearTimeout(t); clearInterval(iv); res(true); } }, 100);
-          conn = c;
+        const c = await S.probe(want, 7000, {
+          onMessage: (t, m) => { if (ref && conn === ref) onMessage(t, m); },
+          onStatus: (s) => { if (ref && conn === ref) setConn(s); }
         });
-        if (found) { brokerId = b.id; setConn("online"); return true; }
-        c.end(); conn = null;
-      } catch (e) { /* next */ }
+        ref = c; conn = c;
+        c.sub(P() + "s");
+        c.pub(P() + "p", { k: "hello" }, { qos: 0 });
+        if (await waitFor(() => state && state.code === code, 6000)) { brokerId = want.id; setConn("online"); return true; }
+        c.end(); conn = null; state = null;
+      } catch (e) { /* fall through to the search */ }
     }
-    setConn("failed");
-    return false;
+    const others = S.override ? [] : S.BROKERS.filter((b) => !want || b.id !== want.id);
+    const ok = await searchAll(others);
+    setConn(ok ? "online" : "failed");
+    return ok;
+  }
+
+  function searchAll(list) {
+    return new Promise((resolve) => {
+      if (!list.length) { resolve(false); return; }
+      let won = false;
+      const conns = [];
+      const timer = setTimeout(() => { if (!won) { conns.forEach((c) => c.end()); resolve(false); } }, 14000);
+      list.forEach((b) => {
+        const c = S.connect(b, {
+          onConnect: () => {
+            if (won) { if (conn === c) setConn("online"); return; }
+            c.sub(P() + "s");
+            c.pub(P() + "p", { k: "hello" }, { qos: 0 });
+          },
+          onMessage: (topic, msg) => {
+            if (won) { if (conn === c) onMessage(topic, msg); return; }
+            if (topic !== P() + "s" || !msg || msg.code !== code) return;
+            won = true; clearTimeout(timer);
+            conns.forEach((x) => { if (x !== c) x.end(); });
+            conn = c; brokerId = b.id; state = msg;
+            resolve(true);
+          },
+          onStatus: (s) => { if (won && conn === c) setConn(s); }
+        });
+        conns.push(c);
+      });
+    });
   }
 
   function onMessage(topic, msg) {

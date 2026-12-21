@@ -51,10 +51,11 @@
     u.search = ""; u.hash = "";
     Object.keys(params).forEach((k) => u.searchParams.set(k, params[k]));
     if (S.override) u.searchParams.set("bu", S.override);
+    if (S.params.get("blist")) u.searchParams.set("blist", S.params.get("blist"));
     return u.href;
   }
-  const joinUrl = () => pageUrl("play.html", { g: game.code, b: game.brokerId || "e" });
-  const remoteUrl = () => pageUrl("remote.html", { g: game.code, b: game.brokerId || "e", k: game.key });
+  const joinUrl = () => pageUrl("play.html", game.brokerId ? { g: game.code, b: game.brokerId } : { g: game.code });
+  const remoteUrl = () => pageUrl("remote.html", { g: game.code, b: game.brokerId || "s", k: game.key });
   const joinBase = () => { const u = new URL("play.html", location.href); return u.host + u.pathname; };
   function qrSvg(text) {
     const qr = qrcode(0, "M"); qr.addData(text); qr.make();
@@ -69,35 +70,33 @@
     connecting = true;
     if (conn) { conn.end(); conn = null; }
     setConn("connecting");
+    if (cur() && cur().kind === "lobby") renderLobbyQR();
     let list;
     if (S.override) list = [{ id: "t", name: "Test server", url: S.override }];
-    else {
-      const ids = S.BROKERS.map((b) => b.id);
-      let start = 0;
-      if (startAfter) start = (ids.indexOf(startAfter) + 1) % ids.length;
-      else if (game.brokerId && ids.includes(game.brokerId)) start = ids.indexOf(game.brokerId);
-      list = ids.map((_, i) => S.BROKERS[(start + i) % ids.length]);
-      if (game.started && game.brokerId && !startAfter) list = [S.brokerById(game.brokerId)]; // phones already know this one
+    else if (startAfter) {
+      // "Try another server": everything except the current one, all at once.
+      list = S.BROKERS.filter((b) => b.id !== startAfter);
+    } else if (game.opened && game.brokerId && S.brokerById(game.brokerId)) {
+      // Phones already know this server, so give it 8 seconds before trying the rest.
+      list = [Object.assign({}, S.brokerById(game.brokerId), { delay: 0 })]
+        .concat(S.BROKERS.filter((b) => b.id !== game.brokerId).map((b) => Object.assign({}, b, { delay: 8000 + (b.delay || 0) })));
+    } else list = S.BROKERS;
+    try {
+      const res = await S.race(list, 7000, { onMessage, onStatus: setConn, onConnect: () => publishNow() });
+      conn = res.conn; brokerName = res.broker.name; game.brokerId = res.broker.id;
+      conn.sub(P() + "p");
+      conn.sub(P() + "c/" + game.key);
+      connecting = false;
+      setConn("online"); save(); publishNow(); renderSetupQR();
+      if (overlay === "qr" || overlay === "settings") renderOverlay();
+      if (cur() && cur().kind === "lobby") renderLobbyQR();
+      return true;
+    } catch (e) {
+      connecting = false;
+      setConn("failed");
+      if (cur() && cur().kind === "lobby") renderLobbyQR();
+      return false;
     }
-    for (const b of list) {
-      try {
-        const c = await S.probe(b, 6500, {
-          onMessage, onStatus: (s) => { if (conn === c2) setConn(s); },
-          onConnect: () => { if (conn === c2) publishNow(); }
-        });
-        var c2 = c; conn = c; brokerName = b.name; game.brokerId = b.id;
-        conn.sub(P() + "p");
-        conn.sub(P() + "c/" + game.key);
-        connecting = false;
-        setConn("online"); save(); publishNow(); renderSetupQR();
-        if (overlay === "qr" || overlay === "settings") renderOverlay();
-        if (cur() && cur().kind === "lobby") renderLobbyQR();
-        return true;
-      } catch (e) { /* try the next server */ }
-    }
-    connecting = false;
-    setConn("failed");
-    return false;
   }
 
   function onMessage(topic, msg) {
@@ -120,6 +119,7 @@
   }
 
   function handlePlayer(m) {
+    if (m.k === "hello") { schedulePublish(); return; }
     const id = String(m.id || "").slice(0, 40);
     if (!id) return;
     lastSeen[id] = Date.now();
@@ -640,6 +640,12 @@
   }
   function renderLobbyQR() {
     const box = $("#lobbyQR"); if (!box) return;
+    if (connState !== "online" && !S.override) {
+      box.innerHTML = connState === "failed"
+        ? '<p class="qr-wait">Buzzers can’t connect on this network. Open ⚙ to try again, or turn buzzers off.</p>'
+        : '<p class="qr-wait">Connecting the buzzers…</p>';
+      return;
+    }
     box.innerHTML = qrSvg(joinUrl());
     const code = $(".qr-code", slideHost); if (code) code.textContent = game.code;
   }

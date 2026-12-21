@@ -26,13 +26,18 @@
 
   /* ---------------- Connection ---------------- */
   S.BROKERS = [
-    // Standard web port (443) first: these get through strict networks best.
-    { id: "e", name: "Eclipse", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
-    { id: "s", name: "Shiftr", url: "wss://public.cloud.shiftr.io:443", username: "public", password: "public" },
-    { id: "x", name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt" },
-    { id: "h", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
-    { id: "m", name: "Mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" }
+    // Servers on the standard web port (443) get a head start (delay in ms), because
+    // strict networks such as hospital Wi-Fi are more likely to let them through.
+    { id: "s", name: "Shiftr", url: "wss://public.cloud.shiftr.io:443", username: "public", password: "public", delay: 0 },
+    { id: "e", name: "Eclipse", url: "wss://mqtt.eclipseprojects.io:443/mqtt", delay: 0 },
+    { id: "h", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt", delay: 1500 },
+    { id: "x", name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt", delay: 1500 },
+    { id: "m", name: "Mosquitto", url: "wss://test.mosquitto.org:8081/mqtt", delay: 2500 }
   ];
+  // Test hook: ?blist=ws://a,ws://b replaces the server list.
+  if (new URLSearchParams(location.search).get("blist")) {
+    S.BROKERS = new URLSearchParams(location.search).get("blist").split(",").map((u, i) => ({ id: "b" + i, name: "Test " + i, url: u, delay: 0 }));
+  }
   S.brokerById = (id) => S.BROKERS.find((b) => b.id === id) || null;
   S.prefix = (code) => "xmasquiz2027/" + code + "/";
 
@@ -82,6 +87,33 @@
         }
       }));
       const t = setTimeout(() => { if (!done) { done = true; conn.end(); reject(new Error("timeout")); } }, ms);
+    });
+  };
+
+  // Try several servers at once and keep the first that connects. Handlers only
+  // ever hear from the winning connection.
+  S.race = function (list, ms, h) {
+    h = h || {};
+    return new Promise((resolve, reject) => {
+      let winner = null, left = list.length;
+      if (!left) { reject(new Error("no servers")); return; }
+      const fail = () => { if (--left === 0 && !winner) reject(new Error("no server answered")); };
+      list.forEach((b) => {
+        const slot = { conn: null };
+        const mine = () => !!winner && winner === slot.conn;
+        setTimeout(() => {
+          if (winner) { fail(); return; }
+          S.probe(b, ms, {
+            onMessage: (t, m) => { if (mine() && h.onMessage) h.onMessage(t, m); },
+            onStatus: (s) => { if (mine() && h.onStatus) h.onStatus(s); },
+            onConnect: () => { if (mine() && h.onConnect) h.onConnect(); }
+          }).then((c) => {
+            slot.conn = c;
+            if (winner) { c.end(); return; }
+            winner = c; resolve({ conn: c, broker: b });
+          }).catch(fail);
+        }, b.delay || 0);
+      });
     });
   };
 

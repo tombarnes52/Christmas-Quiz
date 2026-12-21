@@ -119,6 +119,39 @@ window.QUIZ = {
       ]
     },
 
+    /* ---------- Draft rounds ----------
+       These are switched off. Fill one in, then delete its "draft: true," to put it in the quiz.
+       Pictures go in the pics folder and sounds in the sounds folder. */
+    {
+      id: "r8", draft: true, theme: "booth", show: "Face Merge", name: "Who’s in the mix?", prompt: "Who’s in the mix?", kind: "buzz",
+      scoring: "2 points for both names, 1 for one", points: 2, half: 1, timer: 20,
+      blurb: "Two faces have been blended into one. Name both people.",
+      notes: "Give half marks (H) for one name.",
+      pictures: [
+        { img: "pics/merge-1.jpg", a: "First person + Second person", x: "" }
+      ]
+    },
+
+    {
+      id: "r9", draft: true, theme: "bubble", show: "Who Says That?", name: "Phrases you hear every day", prompt: "Who says that?", kind: "buzz",
+      scoring: "1 point each", points: 1, timer: 15,
+      blurb: "You’ll have heard every one of these in the department this week. Who says it?",
+      notes: "",
+      phrases: [
+        { p: "The phrase goes here", a: "Who says it", x: "" }
+      ]
+    },
+
+    {
+      id: "r10", draft: true, theme: "scrubs", show: "Name That Noise", name: "Sounds of the operating theatre", prompt: "What’s that noise?", kind: "buzz",
+      scoring: "1 point each", points: 1, timer: 20,
+      blurb: "Every one of these was recorded in theatre. Name the noise.",
+      notes: "Each sound plays by itself. Press A, or Play sound on the remote, to hear it again.",
+      sounds: [
+        { audio: "sounds/noise-1.mp3", a: "What it is", x: "", img: "" }
+      ]
+    },
+
     {
       id: "r7", theme: "tiles", show: "Countdown", name: "Conundrum", kind: "buzz",
       scoring: "2 points each",

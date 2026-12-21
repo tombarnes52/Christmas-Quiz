@@ -118,12 +118,15 @@
   };
 
   /* ---------------- Slides ---------------- */
+  // Rounds marked draft: true are skipped until they're switched on.
+  S.rounds = (Q) => Q.rounds.filter((r) => !r.draft);
+
   S.buildSlides = function (Q, settings, teamCount) {
     const out = [];
     const buzzersOn = !!(settings && settings.buzzersOn);
     out.push({ kind: "lobby", theme: "studio", steps: 0, label: "Lobby: join the quiz" });
     out.push({ kind: "rules", theme: "studio", steps: 0, label: "How it works" });
-    Q.rounds.forEach((r, ri) => {
+    S.rounds(Q).forEach((r, ri) => {
       const roundNo = ri + 1;
       const mode = r.kind === "buzz" && buzzersOn ? "buzz" : "paper";
       const base = { round: r, roundNo, theme: r.theme, mode };
@@ -146,6 +149,15 @@
       if (r.lists) r.lists.forEach((l, li) => out.push(Object.assign({}, base, {
         kind: "pointless", qn: li + 1, of: r.lists.length, data: l, steps: 1, timer: r.timer,
         label: "Pointless " + (li + 1) })));
+      if (r.pictures) r.pictures.forEach((p, pi) => out.push(Object.assign({}, base, {
+        kind: "picture", qn: pi + 1, of: r.pictures.length, data: p, steps: 1, timer: r.timer,
+        points: r.points, half: r.half, label: r.show + " " + (pi + 1) })));
+      if (r.phrases) r.phrases.forEach((p, pi) => out.push(Object.assign({}, base, {
+        kind: "phrase", qn: pi + 1, of: r.phrases.length, data: p, steps: 1, timer: r.timer,
+        points: r.points, half: r.half, label: r.show + " " + (pi + 1) })));
+      if (r.sounds) r.sounds.forEach((p, pi) => out.push(Object.assign({}, base, {
+        kind: "sound", qn: pi + 1, of: r.sounds.length, data: p, steps: 1, timer: r.timer,
+        points: r.points, half: r.half, label: r.show + " " + (pi + 1) })));
       if (r.conundrums) r.conundrums.forEach((c, ci) => out.push(Object.assign({}, base, {
         kind: "conundrum", qn: ci + 1, of: r.conundrums.length, data: c, steps: 1, timer: r.timer,
         points: r.points, label: "Conundrum " + (ci + 1) })));
@@ -161,7 +173,7 @@
   S.isBuzzStep = function (slide, step) {
     if (!slide || slide.mode !== "buzz") return false;
     if (slide.kind === "vowels") return step % 2 === 0;
-    if (slide.kind === "smash" || slide.kind === "emoji" || slide.kind === "conundrum") return step === 0;
+    if (["smash", "emoji", "conundrum", "picture", "phrase", "sound"].includes(slide.kind)) return step === 0;
     return false;
   };
 
@@ -187,6 +199,9 @@
         o.answer = c.a; o.extra = c.x || ""; break; }
       case "pointless": o.question = d.q; o.answer = d.answers.join(", "); o.extra = d.note; o.notes = r.notes; break;
       case "conundrum": o.question = d.s + " (" + d.hint + ")"; o.answer = d.a; o.notes = d.line || ""; break;
+      case "picture": o.question = "Picture " + slide.qn + " (" + d.img + ")"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
+      case "phrase": o.question = "“" + d.p + "”"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
+      case "sound": o.question = "Sound " + slide.qn + ". It plays by itself; tap Play sound to hear it again."; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
       case "roundEnd": o.notes = slide.mode === "paper" ? "Paper round: enter each team’s points for this round in Scores before moving on." : "Buzzer round: points were added as you went."; break;
       case "tiebreak": o.question = Q.tiebreak.q; o.answer = Q.tiebreak.a; o.extra = Q.tiebreak.x; o.notes = Q.tiebreak.notes; break;
       case "finale": o.notes = "Each Next reveals one more team, from last place up to the winners."; break;

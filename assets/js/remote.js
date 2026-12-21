@@ -68,8 +68,9 @@
     else txt = s.mode === "buzz" ? "Buzzers closed" : (s.round ? "Paper round" : "");
     $("#rBState").innerHTML = txt;
     $("#rBuzz").classList.toggle("hot", !!first);
-    $("#rHalf").hidden = s.kind !== "smash";
-    document.querySelector(".r-judge").classList.toggle("nohalf", s.kind !== "smash");
+    $("#rHalf").hidden = !s.half;
+    document.querySelector(".r-judge").classList.toggle("nohalf", !s.half);
+    $("#rSound").hidden = s.kind !== "sound";
     $("#rBuzzBtn").textContent = b.open ? "Close buzzers" : "Open buzzers";
     $("#rTimerBtn").textContent = !s.timer ? "No clock here" : rs.timer.running ? "Pause clock (" + rs.timer.left + "s)" : rs.timer.total && rs.timer.left > 0 ? "Restart clock" : "Start clock";
 

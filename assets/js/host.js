@@ -61,7 +61,7 @@
     const qr = qrcode(0, "M"); qr.addData(text); qr.make();
     return qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true, alt: "QR code" });
   }
-  window.__quiz = { joinUrl: () => joinUrl(), remoteUrl: () => remoteUrl(), state: () => ({ game, buzz, timer, conn: connState }) };
+  window.__quiz = { joinUrl: () => joinUrl(), remoteUrl: () => remoteUrl(), state: () => ({ game, buzz, timer, conn: connState }), goTo: (i) => goTo(i) };
 
   /* ---------------- Connection ---------------- */
   function setConn(s) { connState = s; updateBar(); updateSetupConn(); }
@@ -153,6 +153,7 @@
       case "half": correct(true); break;
       case "wrong": wrong(); break;
       case "timer": toggleTimer(); break;
+      case "sound": playClip(); break;
       case "score": { const t = teamById(m.id); const d = Math.max(-10, Math.min(10, parseInt(m.d, 10) || 0)); if (t && d) addScore(t.id, d, true); break; }
       case "overlay": setOverlay(["qr", "board", null].includes(m.name) ? m.name : null); break;
       case "hello": publishNow(); break;
@@ -299,7 +300,7 @@
   window.addEventListener("resize", fit);
 
   /* ---------------- Navigation ---------------- */
-  const REVEAL_KINDS = ["smash", "emoji", "pointless", "conundrum", "tiebreak", "answers", "vowels", "finale"];
+  const REVEAL_KINDS = ["smash", "emoji", "pointless", "conundrum", "tiebreak", "answers", "vowels", "finale", "picture", "phrase", "sound"];
   function next() {
     if (!game || document.body.classList.contains("in-setup")) return;
     const s = cur();
@@ -341,6 +342,7 @@
     if (s.timer && game.step === 0 && !opts.back && !opts.resume) startTimer(s.timer);
     else if (game.step > 0 || opts.back || opts.resume) stopTimer();
     if (s.kind === "finale" && game.step >= s.steps && game.teams.length && !opts.back) confetti();
+    if (s.kind === "sound") { if (game.step === 0 && !opts.back && !opts.resume) setTimeout(playClip, 450); else pauseClip(); }
     renderBuzz();
     changed();
   }
@@ -358,7 +360,7 @@
     if (!teamById(id) || !buzz.open || b !== buzz.id) return;
     if (buzz.locked.includes(id) || buzz.order.includes(id)) return;
     buzz.order.push(id);
-    if (buzz.order.length === 1) { Sound.play("buzz"); pauseTimer(); }
+    if (buzz.order.length === 1) { Sound.play("buzz"); pauseTimer(); pauseClip(); }
     renderBuzz(); schedulePublish();
   }
   function correct(half) {
@@ -397,6 +399,27 @@
       bb.innerHTML = `<div class="bb-inner" style="--c:${ans.color}"><p class="bb-l">Buzzed first</p><p class="bb-name">${esc(ans.name)}</p>${then ? `<p class="bb-then">Then: ${then}</p>` : ""}</div>`;
       bb.classList.add("on");
     } else bb.classList.remove("on");
+  }
+
+  /* ---------------- Sound clips ---------------- */
+  const clip = () => $("audio", slideHost);
+  function playClip() {
+    const a = clip();
+    if (!a) { toast("No sound on this slide"); return; }
+    try {
+      a.currentTime = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => toast("Click the screen once, then press A"));
+    } catch (e) {}
+  }
+  function pauseClip() { const a = clip(); if (a && !a.paused) a.pause(); }
+  function wireClip() {
+    const a = clip(); if (!a) return;
+    const root = slideHost.firstElementChild;
+    a.addEventListener("play", () => root.classList.add("playing"));
+    a.addEventListener("pause", () => root.classList.remove("playing"));
+    a.addEventListener("ended", () => root.classList.remove("playing"));
+    a.addEventListener("error", () => toast("Couldn’t load this sound file"));
   }
 
   /* ---------------- Scores ---------------- */
@@ -456,6 +479,9 @@
       case "theatre": return '<div class="orn" aria-hidden="true"></div>';
       case "chalk": return '<div class="board-frame" aria-hidden="true"></div>';
       case "tiles": return '<div class="felt" aria-hidden="true"></div>';
+      case "booth": return '<div class="curtain" aria-hidden="true"></div><div class="sprockets l" aria-hidden="true"></div><div class="sprockets r" aria-hidden="true"></div>';
+      case "bubble": return '<div class="stripes" aria-hidden="true"></div>';
+      case "scrubs": return '<div class="lamp" aria-hidden="true"></div>';
     }
     return "";
   }
@@ -484,7 +510,7 @@
         </div>`;
       case "rules": {
         const on = game.settings.buzzersOn;
-        const rows = Q.rounds.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.show)}</td><td>${esc(r.name.replace("Specialist Subject: ", ""))}</td><td>${r.kind === "buzz" && on ? "Buzzer" : "Paper"}</td><td>${esc(r.scoring.replace(", 1 for half", ""))}</td></tr>`).join("");
+        const rows = S.rounds(Q).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.show)}</td><td>${esc(r.name.replace("Specialist Subject: ", ""))}</td><td>${r.kind === "buzz" && on ? "Buzzer" : "Paper"}</td><td>${esc(r.scoring.replace(", 1 for half", ""))}</td></tr>`).join("");
         return `
         <div class="slide theme-studio light kind-rules">
           <p class="eyebrow">Before we start</p>
@@ -506,7 +532,7 @@
         return `
         <div class="slide theme-${r.theme} kind-title">${deco(r.theme)}
           <div class="title-wrap">
-            <p class="eyebrow">Round ${s.roundNo} of ${Q.rounds.length} · ${s.mode === "buzz" ? "Buzzer round" : "Paper round"}</p>
+            <p class="eyebrow">Round ${s.roundNo} of ${S.rounds(Q).length} · ${s.mode === "buzz" ? "Buzzer round" : "Paper round"}</p>
             <h1 class="show">${esc(r.show)}</h1>
             <p class="sub">${esc(r.name)}</p>
             <p class="blurb">${esc(r.blurb)}</p>
@@ -607,9 +633,43 @@
           </div>
         </div>`;
       }
+      case "picture": {
+        const d = s.data, r = s.round;
+        return `
+        <div class="slide theme-booth kind-picture">${deco("booth")}
+          <p class="eyebrow">${esc(r.prompt || r.show)} · ${s.qn} of ${s.of}</p>
+          <div class="pic-wrap">
+            <figure class="polaroid"><img src="${esc(d.img)}" alt="Picture puzzle ${s.qn}">
+              <figcaption class="pic-cap"><span class="reveal">${esc(d.a)}${d.x ? `<small>${esc(d.x)}</small>` : ""}</span></figcaption></figure>
+          </div>
+          ${timerBar()}
+        </div>`;
+      }
+      case "phrase": {
+        const d = s.data, r = s.round;
+        return `
+        <div class="slide theme-bubble kind-phrase">${deco("bubble")}
+          <p class="eyebrow">${esc(r.prompt || r.show)} · ${s.qn} of ${s.of}</p>
+          <div class="bubble-wrap"><div class="bubble"><p class="said">“${esc(d.p)}”</p></div></div>
+          <div class="nametag reveal"><p class="nt-top">Said by</p><p class="nt-name">${esc(d.a)}</p>${d.x ? `<p class="nt-x">${esc(d.x)}</p>` : ""}</div>
+          ${timerBar()}
+        </div>`;
+      }
+      case "sound": {
+        const d = s.data, r = s.round;
+        const bars = Array.from({ length: 28 }, (_, i) => `<span style="--i:${i}"></span>`).join("");
+        return `
+        <div class="slide theme-scrubs kind-sound">${deco("scrubs")}
+          <p class="eyebrow">${esc(r.prompt || r.show)} · ${s.qn} of ${s.of}</p>
+          <div class="snd-body"><div class="eq" aria-hidden="true">${bars}</div><p class="snd-label">Listen…</p></div>
+          <div class="snd-answer reveal">${d.img ? `<img src="${esc(d.img)}" alt="">` : ""}<div><p class="big">${esc(d.a)}</p>${d.x ? `<p class="x">${esc(d.x)}</p>` : ""}</div></div>
+          <audio preload="auto" src="${esc(d.audio)}"></audio>
+          ${timerBar()}
+        </div>`;
+      }
       case "roundEnd": return `
         <div class="slide theme-studio kind-roundEnd">${deco("studio")}
-          <p class="eyebrow">End of round ${s.roundNo} of ${Q.rounds.length}</p>
+          <p class="eyebrow">End of round ${s.roundNo} of ${S.rounds(Q).length}</p>
           <h2 class="h2">That’s ${esc(s.round.show)} done</h2>
           <div class="board" id="board"></div>
         </div>`;
@@ -635,6 +695,7 @@
     slideHost.innerHTML = tpl(s);
     stage.dataset.theme = s.theme || "studio"; stage.dataset.kind = s.kind;
     if (s.kind === "lobby") { renderLobbyQR(); renderSlots(); }
+    if (s.kind === "sound") wireClip();
     drawTimer();
     updateBar();
   }
@@ -696,7 +757,7 @@
     const s = cur(), st = game.step, root = slideHost.firstElementChild;
     if (!root) return;
     root.dataset.step = st;
-    root.classList.toggle("is-revealed", st > 0 && ["smash", "emoji", "pointless", "conundrum", "tiebreak"].includes(s.kind));
+    root.classList.toggle("is-revealed", st > 0 && ["smash", "emoji", "pointless", "conundrum", "tiebreak", "picture", "phrase", "sound"].includes(s.kind));
     if (s.kind === "answers") $$(".ans", root).forEach((el, i) => el.classList.toggle("shown", i < st));
     if (s.kind === "vowels") $$(".tg-row", root).forEach((el, i) => {
       el.classList.toggle("shown", Math.floor(st / 2) >= i);
@@ -742,6 +803,7 @@
           <tr><td>B</td><td>Open or close buzzers</td></tr>
           <tr><td>C / H / X</td><td>Correct / half marks / wrong for the team that buzzed</td></tr>
           <tr><td>T</td><td>Start, pause or restart the clock</td></tr>
+          <tr><td>A</td><td>Play the sound again (noises round)</td></tr>
           <tr><td>P</td><td>Scores: add points, add or remove teams</td></tr>
           <tr><td>S</td><td>Scoreboard</td></tr>
           <tr><td>Q</td><td>Join QR code</td></tr>
@@ -875,6 +937,7 @@
       case "buzz": toggleBuzz(); break; case "correct": correct(false); break; case "half": correct(true); break; case "wrong": wrong(); break;
       case "timer": toggleTimer(); break; case "panel": setOverlay("panel"); break; case "board": setOverlay("board"); break;
       case "qr": setOverlay("qr"); break; case "settings": setOverlay("settings"); break; case "help": setOverlay("help"); break;
+      case "sound": playClip(); break;
       case "full": if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); break;
       case "mute": game.settings.sound = !game.settings.sound; Sound.on = game.settings.sound; toast(Sound.on ? "Sound on" : "Sound off"); save(); break;
     }
@@ -885,7 +948,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
     const map = { ArrowRight: "next", " ": "next", PageDown: "next", Enter: "next", ArrowLeft: "prev", PageUp: "prev",
-      b: "buzz", c: "correct", h: "half", x: "wrong", t: "timer", p: "panel", s: "board", q: "qr", f: "full", m: "mute", "?": "help" };
+      b: "buzz", c: "correct", h: "half", x: "wrong", t: "timer", p: "panel", s: "board", q: "qr", f: "full", m: "mute", a: "sound", "?": "help" };
     const a = map[k] || map[k.toLowerCase()];
     if (k === "Escape") { if (overlay) setOverlay(null); return; }
     if (!a) return;

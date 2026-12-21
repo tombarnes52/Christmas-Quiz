@@ -17,6 +17,21 @@ If the Wi-Fi gives up, open the settings (⚙) and turn buzzers off. Every round
 
 All the questions, answers and jokes are in `assets/js/content.js`.
 
+## Adding the extra rounds (face merges, phrases, theatre noises)
+
+Three more rounds are already in `assets/js/content.js`, switched off. Each one has a `draft: true,` line. Delete that line and the round goes into the quiz, before Countdown.
+
+- **Face Merge**: put the pictures in a `pics` folder, then add one line per picture:
+  `{ img: "pics/merge-1.jpg", a: "First person + Second person", x: "" },`
+  Teams get 2 points for both names. Press H to give 1 point for one name.
+- **Who Says That?**: one line per phrase:
+  `{ p: "The phrase", a: "Who says it", x: "an optional extra line" },`
+- **Name That Noise**: put the clips in a `sounds` folder (mp3 is safest), then add one line per clip:
+  `{ audio: "sounds/noise-1.mp3", a: "What it is", x: "", img: "" },`
+  Each clip plays as soon as its slide appears and stops when someone buzzes. Press A, or "Play sound" on the remote, to hear it again. Put a picture path in `img` if you want one shown with the answer. Plug the laptop into the room speakers.
+
+Each round adds about 5 minutes.
+
 ## Credits
 
 Fonts are bundled under the SIL Open Font License: Fredoka, Nunito Sans, Space Grotesk, Bungee, Special Elite, Playfair Display and Kalam. The buzzers use MQTT.js (MIT) over a free public MQTT server, and the QR codes come from qrcode-generator (MIT).

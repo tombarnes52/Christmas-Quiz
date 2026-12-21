@@ -201,3 +201,56 @@
 .ring .ring-fg { stroke: #F2C35B; stroke-linecap: round; stroke-dasharray: 439.8; stroke-dashoffset: calc(439.8 * (1 - var(--f, 1))); }
 .ring.is-done .ring-fg { stroke: #F0716B; }
 .ring .timer-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 64px; color: #F3E7C9; }
+
+/* ---------- Picture round: photo booth ---------- */
+.theme-booth { background: repeating-linear-gradient(90deg, #6B1320 0 60px, #57101B 60px 90px, #7A1826 90px 140px), #5B0F1A; color: #FFF3E6; }
+.theme-booth .curtain { position: absolute; inset: 0; background: radial-gradient(1100px 700px at 50% 42%, rgba(255, 220, 180, .2), transparent 65%), linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 30%, transparent 70%, rgba(0, 0, 0, .5)); }
+.theme-booth .sprockets { position: absolute; top: 0; bottom: 0; width: 54px; z-index: 1;
+  background: repeating-linear-gradient(180deg, transparent 0 18px, #F5EFE3 18px 44px, transparent 44px 62px) center / 24px 100% no-repeat, #141414; }
+.theme-booth .sprockets.l { left: 0; } .theme-booth .sprockets.r { right: 0; }
+.theme-booth .eyebrow { color: #FFD9A8; }
+.theme-booth .show { font-weight: 700; } .theme-booth .sub { color: #FFD9A8; } .theme-booth .blurb, .theme-booth .scoring { color: #F3DCCB; font-family: "Nunito Sans", sans-serif; }
+.pic-wrap { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.polaroid { margin: 0; background: #FBF8F1; padding: 26px 26px 0; box-shadow: 0 30px 70px rgba(0, 0, 0, .55); transform: rotate(-1.5deg); display: flex; flex-direction: column; align-items: center; }
+.polaroid img { display: block; height: 600px; width: auto; max-width: 1240px; object-fit: contain; background: #1E1E1E; }
+.pic-cap { height: 124px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: "Kalam", cursive; font-weight: 700; font-size: 58px; line-height: 1.05; color: #13243A; padding: 0 20px; }
+.pic-cap small { display: block; font-size: 26px; font-weight: 400; }
+.theme-booth .timer-fill { background: #FFD9A8; } .theme-booth .timer-num { color: #FFD9A8; }
+.theme-booth .timer-bar { left: 140px; right: 140px; }
+
+/* ---------- Phrase round: speech bubble ---------- */
+.theme-bubble { background: #F5C542; color: #1D2340; font-family: "Fredoka", sans-serif; }
+.theme-bubble .stripes { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .18) 0 40px, transparent 40px 80px); }
+.theme-bubble .eyebrow { color: #1D2340; }
+.theme-bubble .sub { color: #C2263B; } .theme-bubble .blurb, .theme-bubble .scoring { color: #2B2F4A; font-family: "Nunito Sans", sans-serif; }
+.bubble-wrap { position: relative; z-index: 2; flex: 1; display: flex; align-items: center; justify-content: center; padding-bottom: 130px; }
+.bubble { position: relative; background: #FFFDF7; border: 8px solid #1D2340; border-radius: 70px; padding: 60px 90px; max-width: 1450px; box-shadow: 16px 16px 0 rgba(29, 35, 64, .25); }
+.bubble::after { content: ""; position: absolute; left: 220px; bottom: -52px; width: 92px; height: 92px; background: #FFFDF7; border-right: 8px solid #1D2340; border-bottom: 8px solid #1D2340; transform: rotate(45deg) skew(12deg, 12deg); }
+.said { position: relative; z-index: 1; font-weight: 600; font-size: 84px; line-height: 1.15; text-align: center; }
+.nametag { position: absolute; right: 150px; bottom: 120px; width: 640px; z-index: 3; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 40px rgba(29, 35, 64, .3); }
+.theme-bubble .nametag.reveal { transform: rotate(3deg) translateY(50px) scale(.8); }
+.theme-bubble.is-revealed .nametag.reveal { transform: rotate(3deg); }
+.nt-top { background: #C2263B; color: #FFFFFF; font-weight: 700; font-size: 32px; letter-spacing: .14em; text-transform: uppercase; padding: 14px; text-align: center; }
+.nt-name { font-family: "Kalam", cursive; font-weight: 700; font-size: 64px; line-height: 1.1; padding: 18px 26px 8px; text-align: center; }
+.nt-x { font-family: "Nunito Sans", sans-serif; font-size: 24px; text-align: center; padding: 0 20px 18px; color: #4A4F6A; }
+.theme-bubble .timer-track { background: rgba(29, 35, 64, .2); } .theme-bubble .timer-fill { background: #1D2340; } .theme-bubble .timer-num { color: #1D2340; }
+
+/* ---------- Sound round: operating theatre ---------- */
+.theme-scrubs { background: radial-gradient(1200px 800px at 50% 0%, #17605A 0%, #0B3D3A 55%, #062523 100%); color: #E8F6F3; font-family: "Fredoka", sans-serif; }
+.theme-scrubs .lamp { position: absolute; left: 50%; top: -280px; width: 1000px; height: 560px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 240, .38), rgba(255, 255, 240, 0)); }
+.theme-scrubs .eyebrow { color: #7FE0CF; }
+.theme-scrubs .sub { color: #7FE0CF; } .theme-scrubs .blurb, .theme-scrubs .scoring { color: #BFEDE5; font-family: "Nunito Sans", sans-serif; }
+.snd-body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .5s cubic-bezier(.2, .9, .3, 1.2); }
+.is-revealed .snd-body { transform: translateY(-70px) scale(.75); }
+.eq { display: flex; align-items: center; gap: 12px; height: 300px; }
+.eq span { width: 26px; height: 36px; border-radius: 13px; background: #2EC4B6; opacity: .55; }
+.kind-sound.playing .eq span { opacity: 1; animation: eqbar .9s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.13s); }
+@keyframes eqbar { 0% { height: 30px; } 30% { height: 220px; } 60% { height: 90px; } 100% { height: 280px; } }
+.snd-label { font-weight: 600; font-size: 40px; color: #BFEDE5; margin-top: 30px !important; }
+.snd-answer { position: relative; z-index: 3; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 40px; min-width: 900px;
+  background: #062523; border: 4px solid #2EC4B6; border-radius: 28px; padding: 28px 60px; box-shadow: 0 0 50px rgba(46, 196, 182, .35); }
+.snd-answer img { height: 180px; width: auto; border-radius: 14px; }
+.snd-answer .big { font-weight: 700; font-size: 88px; line-height: 1.05; }
+.snd-answer .x { font-family: "Nunito Sans", sans-serif; font-size: 30px; color: #BFEDE5; margin-top: 8px !important; }
+.theme-scrubs .timer-fill { background: #2EC4B6; } .theme-scrubs .timer-num { color: #2EC4B6; }
+.is-revealed .snd-label { opacity: 0; }

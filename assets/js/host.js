@@ -26,7 +26,7 @@
   function defaults() {
     return {
       code: S.newCode(), key: S.rand(12), brokerId: null,
-      settings: { maxTeams: 6, buzzersOn: true, typing: true, showScores: "live", sound: true },
+      settings: { maxTeams: 6, buzzersOn: true, typing: true, phoneSound: true, showScores: "live", sound: true },
       answers: {}, over: {}, marks: {},
       teams: [], idx: 0, step: 0, buzzSeq: 0, opened: false, started: false, created: Date.now()
     };
@@ -36,6 +36,7 @@
       const g = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
       if (g && g.code && Date.now() - g.created < 4 * 86400e3) {
         if (g.settings.typing == null) g.settings.typing = true;
+        if (g.settings.phoneSound == null) g.settings.phoneSound = true;
         ["answers", "over", "marks"].forEach((k) => { g[k] = g[k] || {}; });
         g.teams.forEach((t) => { if (t.phone && t.snd == null) t.snd = freeSound(g.teams); });
         return g;
@@ -201,7 +202,7 @@
       phase: game.idx === 0 ? "lobby" : (s.kind === "finale" ? "end" : "quiz"),
       label: s.round ? "Round " + s.roundNo + ": " + s.round.show : s.label,
       mode: s.round ? s.mode : "none",
-      buzzersOn: game.settings.buzzersOn, typing: S.typing(game.settings), showScores, full: game.teams.length >= game.settings.maxTeams,
+      buzzersOn: game.settings.buzzersOn, typing: S.typing(game.settings), phoneSound: game.settings.sound && game.settings.phoneSound, showScores, full: game.teams.length >= game.settings.maxTeams,
       teams: game.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: showScores ? t.score : null, snd: t.snd, ack: acks[t.id] || 0 })),
       ans: publicAnswers(),
       buzz: { open: buzz.open, id: buzz.id, order: buzz.order, locked: buzz.locked, winner: buzz.winner }
@@ -351,8 +352,8 @@
             <div class="seg" data-k="typing"><button type="button" data-v="1">Type on phones</button><button type="button" data-v="0">Use paper</button></div>
             <p class="opt-help">Typed answers are marked for you. Typos and US spelling are fine.</p></div>
           <div class="opt"><p class="opt-label">Buzzer sounds</p>
-            <button type="button" class="btn small" id="hearBtn">Listen to all ${S.BUZZERS.length}</button>
-            <p class="opt-help">Each team gets a different one, and can swap it in the lobby.</p></div>
+            <div class="seg" data-k="phoneSound"><button type="button" data-v="1">Screen and phones</button><button type="button" data-v="0">Screen only</button></div>
+            <p class="opt-help">Each team gets a different one, and can swap it in the lobby. <button type="button" class="link" id="hearBtn">Listen to all ${S.BUZZERS.length}</button></p></div>
           <div class="opt"><p class="opt-label">Scores</p>
             <div class="seg" data-k="showScores"><button type="button" data-v="live">Show as we go</button><button type="button" data-v="end">Hide until the end</button></div></div>
           <div class="opt"><p class="opt-label">Sound effects</p>
@@ -380,7 +381,7 @@
       syncSetupControls(); rebuild(); save();
     });
     $("#hearBtn").onclick = () => { const g = $("#bzGrid"); g.hidden = !g.hidden; $("#hearBtn").textContent = g.hidden ? `Listen to all ${S.BUZZERS.length}` : "Hide the sounds"; };
-    $("#bzGrid").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; Sound.unlock(); if (Sound.ctx) S.playBuzzer(Sound.ctx, +b.dataset.b); };
+    $("#bzGrid").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; Sound.unlock(); if (Sound.ctx) Sound.run(() => S.playBuzzer(Sound.ctx, +b.dataset.b)); };
     $("#nextServer").onclick = () => connectNet(game.brokerId);
     $("#openLobby").onclick = () => {
       game.opened = true; Sound.unlock(); Sound.on = st.sound; save(); enterQuiz(false);
@@ -1011,6 +1012,7 @@
       <div class="set-row"><span>Buzzers on phones</span><div class="seg" data-k="buzzersOn"><button data-v="1" class="${st.buzzersOn ? "on" : ""}">On</button><button data-v="0" class="${!st.buzzersOn ? "on" : ""}">Off</button></div></div>
       <div class="set-row"><span>Written rounds</span><div class="seg" data-k="typing"><button data-v="1" class="${S.typing(st) ? "on" : ""}">Type on phones</button><button data-v="0" class="${!S.typing(st) ? "on" : ""}">Use paper</button></div></div>
       <div class="set-row"><span>Scores</span><div class="seg" data-k="showScores"><button data-v="live" class="${st.showScores === "live" ? "on" : ""}">Show as we go</button><button data-v="end" class="${st.showScores === "end" ? "on" : ""}">Hide until the end</button></div></div>
+      <div class="set-row"><span>Buzzer sounds</span><div class="seg" data-k="phoneSound"><button data-v="1" class="${st.phoneSound ? "on" : ""}">Screen and phones</button><button data-v="0" class="${!st.phoneSound ? "on" : ""}">Screen only</button></div></div>
       <div class="set-row"><span>Sound</span><div class="seg" data-k="sound"><button data-v="1" class="${st.sound ? "on" : ""}">On</button><button data-v="0" class="${!st.sound ? "on" : ""}">Off</button></div></div>
       <div class="set-row"><span>Team spaces</span><div class="stepper"><button data-d="-1">−</button><span>${st.maxTeams}</span><button data-d="1">+</button></div></div>
       <div class="set-row"><span>Connection: ${esc(connState === "online" ? brokerName : connState)}</span><button class="btn" data-act="reconnect">Reconnect</button></div>
@@ -1109,7 +1111,7 @@
       case "qr": setOverlay("qr"); break; case "settings": setOverlay("settings"); break; case "help": setOverlay("help"); break;
       case "sound": playClip(); break; case "wrote": setOverlay("wrote"); break;
       case "full": if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); break;
-      case "mute": game.settings.sound = !game.settings.sound; Sound.on = game.settings.sound; toast(Sound.on ? "Sound on" : "Sound off"); save(); break;
+      case "mute": game.settings.sound = !game.settings.sound; Sound.on = game.settings.sound; toast(Sound.on ? "Sound on" : "Sound off"); changed(); break;
     }
   }
   document.addEventListener("keydown", (e) => {
@@ -1129,7 +1131,14 @@
     document.body.classList.remove("idle"); clearTimeout(idleT);
     idleT = setTimeout(() => document.body.classList.add("idle"), 2500);
   });
-  document.addEventListener("pointerdown", () => Sound.unlock(), { once: true });
+  // Any tap, click or key keeps the sound awake. If the browser has blocked it, say so on screen.
+  ["pointerdown", "pointerup", "click", "keydown"].forEach((ev) => document.addEventListener(ev, () => Sound.unlock(), true));
+  function soundWarning() {
+    $("#soundOff").hidden = !(game && Sound.on && !Sound.ready() && !document.body.classList.contains("in-setup"));
+  }
+  Sound.onchange = soundWarning;
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Sound.ctx) Sound.unlock(); });
+  setInterval(() => { if (Sound.ctx && !Sound.ready()) Sound.unlock(); soundWarning(); }, 1500);
 
   /* ---------------- Start ---------------- */
   showSetup();

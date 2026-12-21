@@ -24,6 +24,7 @@ body.in-setup #viewport, body.in-setup .bar { display: none; }
 .setup-card .lead { font-size: 20px; line-height: 1.5; color: var(--soft); }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 32px; }
 .opt-label { font-family: var(--head); font-weight: 600; font-size: 19px; margin: 0 0 10px; }
+.opt-help .link { white-space: nowrap; }
 .opt-help { font-size: 15px; color: var(--soft); margin: 10px 0 0; line-height: 1.45; }
 .tiny { font-size: 13px; color: var(--soft); word-break: break-all; }
 .stepper { display: inline-flex; align-items: center; gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid rgba(251, 247, 238, .25); }
@@ -247,6 +248,9 @@ body.in-setup #viewport, body.in-setup .bar { display: none; }
 .remote-reveal { padding: 18px 0; font-size: 26px; }
 .remote-reveal summary { cursor: pointer; color: var(--gold); }
 .remote-reveal .remote-qr { width: 280px; height: 280px; margin-top: 16px; }
+
+.sound-off { position: fixed; left: 20px; top: 20px; z-index: 110; border: 0; border-radius: 14px; padding: 14px 20px; background: #F0716B; color: #2B0A08; font-weight: 800; font-size: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.sound-off[hidden] { display: none; }
 
 /* ---------- Control bar ---------- */
 .bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 6px; padding: 8px 10px;

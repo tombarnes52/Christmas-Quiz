@@ -27,6 +27,8 @@ In The Chase, Mastermind and Pointless, teams type their answers on the team pho
 
 There are 20 sounds in `assets/js/buzzers.js`. Each team is given a different one when it joins and can swap it in the lobby. You can hear them all from the setup page.
 
+The sound plays on the quiz screen and on the phone of the team that buzzed. To use the screen alone, choose "Screen only" on the setup page or in the settings. Browsers block sound until someone clicks the page, so if a red "The sound is off" button appears on the quiz screen, click it.
+
 ## Changing questions
 
 All the questions, answers and jokes are in `assets/js/content.js`.

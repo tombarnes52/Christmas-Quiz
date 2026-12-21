@@ -211,7 +211,7 @@
   $("#sndGrid").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
     pick = +b.dataset.i; drawSounds();
-    S.Sound.unlock(); if (S.Sound.ctx) S.playBuzzer(S.Sound.ctx, pick);
+    S.Sound.unlock(); S.Sound.buzzer(pick);
   });
   $("#sndUse").addEventListener("click", () => {
     if (pick != null && conn && conn.connected) conn.pub(P() + "p", { k: "snd", id: me.id, s: pick });
@@ -272,7 +272,7 @@
   function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
   let wake = null;
   async function keepAwake() { try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch (e) {} }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { keepAwake(); if (conn && !conn.connected) conn.client.reconnect(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { keepAwake(); if (S.Sound.ctx) S.Sound.unlock(); if (conn && !conn.connected) conn.client.reconnect(); } });
 
   function press(e) {
     if (e) e.preventDefault();
@@ -281,11 +281,16 @@
     const b = state.buzz; if (!b || !b.open) return;
     const btn = $("#buzzer"); if (btn.disabled) return;
     conn.pub(P() + "p", { k: "buzz", id: me.id, b: b.id });
+    // The team's own sound straight away, unless another team is already answering.
+    const mine = myTeam();
+    if (!b.order.length && mine && state.phoneSound !== false) { S.Sound.unlock(); S.Sound.buzzer(mine.snd); }
     sentFor = b.id; sentAt = Date.now();
     vibrate(60);
     setBtn("sent", "SENT"); status("Buzzed!");
     setTimeout(render, 2600);
   }
+  // Phones stay silent until they've been tapped, so every tap gets the sound ready.
+  ["pointerup", "touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, () => S.Sound.unlock(), true));
   $("#buzzer").addEventListener("pointerdown", press);
   $("#buzzer").addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") press(e); });
 

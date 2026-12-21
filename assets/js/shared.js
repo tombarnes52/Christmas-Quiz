@@ -216,11 +216,27 @@
 
   /* ---------------- Sound (synthesised, no files) ---------------- */
   const Sound = { ctx: null, on: true };
+  // Browsers keep pages silent until someone taps or clicks, and can put the sound to sleep later on.
+  // Call this on every tap: it starts the sound, or wakes it up again.
   Sound.unlock = function () {
     try {
-      if (!Sound.ctx) Sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (Sound.ctx.state === "suspended") Sound.ctx.resume();
+      if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: play even when it's on silent
     } catch (e) {}
+    try {
+      if (!Sound.ctx || Sound.ctx.state === "closed") {
+        Sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        Sound.ctx.onstatechange = () => Sound.onchange && Sound.onchange();
+      }
+      if (Sound.ctx.state !== "running") Sound.ctx.resume().catch(() => {});
+    } catch (e) {}
+  };
+  Sound.ready = () => !!Sound.ctx && Sound.ctx.state === "running";
+  // Play now, or as soon as the sound wakes up. Gives up after a second so old buzzes don't all go off late.
+  Sound.run = function (fn) {
+    if (!Sound.on || !Sound.ctx) return;
+    if (Sound.ready()) { fn(); return; }
+    const t0 = Date.now();
+    try { Sound.ctx.resume().then(() => { if (Date.now() - t0 < 1000) fn(); }).catch(() => {}); } catch (e) {}
   };
   function tone(freq, start, dur, type, vol, slideTo) {
     const c = Sound.ctx; if (!c) return;
@@ -234,11 +250,10 @@
   }
   // Each team's own buzzer. The sounds live in buzzers.js.
   Sound.buzzer = function (i) {
-    if (!Sound.on || !Sound.ctx) return;
-    if (S.playBuzzer && S.BUZZERS[i]) S.playBuzzer(Sound.ctx, i); else Sound.play("buzz");
+    if (S.playBuzzer && S.BUZZERS[i]) Sound.run(() => S.playBuzzer(Sound.ctx, i)); else Sound.play("buzz");
   };
-  Sound.play = function (name) {
-    if (!Sound.on || !Sound.ctx) return;
+  Sound.play = (name) => Sound.run(() => effect(name));
+  function effect(name) {
     switch (name) {
       case "buzz": tone(196, 0, 0.55, "square", 0.18, 185); tone(392, 0, 0.55, "sawtooth", 0.06); break;
       case "correct": [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, "triangle", 0.2)); break;
@@ -250,7 +265,7 @@
       case "fanfare": [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.4, "triangle", 0.18)); break;
       case "drum": for (let i = 0; i < 10; i++) tone(90 + (i % 2) * 8, i * 0.07, 0.08, "triangle", 0.12); break;
     }
-  };
+  }
   S.Sound = Sound;
 
   window.Shared = S;

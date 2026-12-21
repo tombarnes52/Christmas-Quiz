@@ -1,0 +1,154 @@
+/* All the quiz content. Edit questions here: each round is one block. */
+window.QUIZ = {
+  title: "Christmas Quiz 2027",
+  eyebrow: "Live from the surgical department",
+  tagline: "Seven rounds of game-show nonsense, with more bowel than anyone asked for.",
+
+  rounds: [
+    {
+      id: "r1", theme: "rapid", show: "The Chase", name: "Cash Builder", kind: "paper",
+      scoring: "1 point each",
+      blurb: "Ten quick questions. Answer like it’s the morning ward round: fast, and with total confidence.",
+      notes: "Read at Chaser speed, about 10 seconds each. Answers come all together at the end of the round.",
+      timer: 10,
+      questions: [
+        { q: "In “The Twelve Days of Christmas”, how many lords are a-leaping?", a: "Ten", x: "The drummers drumming are twelve." },
+        { q: "Which Christmas vegetable is named after a Belgian city?", a: "Brussels sprouts", x: "Lead sponsor of Boxing Day flatus." },
+        { q: "What’s the medical term for a rumbling tummy?", a: "Borborygmi", x: "Accept borborygmus." },
+        { q: "What is a male turkey called?", a: "A tom", x: "Accept gobbler." },
+        { q: "What is Scrooge’s first name?", a: "Ebenezer", x: "Bah, humbug." },
+        { q: "Which is the only bone in the body that doesn’t articulate with another bone?", a: "The hyoid", x: "Held up by muscles and good intentions." },
+        { q: "In Home Alone, which city is Kevin’s family flying to when they leave him behind?", a: "Paris", x: "Head count: one short." },
+        { q: "Which YouTube couple scored five Christmas number ones in a row, mostly about sausage rolls?", a: "LadBaby", x: "2018 to 2022, mostly about sausage rolls." },
+        { q: "According to the Bible, how many wise men visited the baby Jesus?", a: "It doesn’t say", x: "Matthew lists three gifts but never says how many men. Give the point for “trick question”." },
+        { q: "Which gas makes up most of the average fart?", a: "Nitrogen", x: "It’s mostly swallowed air, though methane gets the blame." }
+      ]
+    },
+
+    {
+      id: "r2", theme: "smash", show: "House of Games", name: "Answer Smash", kind: "buzz",
+      scoring: "2 points a smash, 1 for half",
+      points: 2, half: 1, timer: 20,
+      blurb: "Get both answers, then smash them together where they overlap.",
+      example: { parts: "Bethlehem + Haemorrhoids", a: "BETHLEHAEMORRHOIDS" },
+      notes: "Overlap can be by sound as well as spelling. Be generous with spelling, strict with the smash.",
+      smashes: [
+        { c1: "Bearded intruder who comes down your chimney on 24 December", c2: "The surgical join between two ends of bowel", parts: "Santa + Anastomosis", a: "SANTANASTOMOSIS", line: "Low leak rate, high chimney rate." },
+        { c1: "The bird you’ll still be eating in sandwiches on 3 January", c2: "What patients call laparoscopic surgery", parts: "Turkey + Keyhole surgery", a: "TURKEYHOLE SURGERY", line: "Three ports and a stuffing hole." },
+        { c1: "Monty the ___: star of the 2014 John Lewis Christmas advert", c2: "The commonest type of groin hernia", parts: "Penguin + Inguinal hernia", a: "PENGUINAL HERNIA", line: "Repaired with a small mesh and a fish finger." },
+        { c1: "Diathermy where current flows only between the forceps tips", c2: "2004 Christmas train film starring several Tom Hankses", parts: "Bipolar + The Polar Express", a: "THE BIPOLAR EXPRESS", line: "Next stop: haemostasis." },
+        { c1: "Bruce Willis film that is definitely a Christmas film. Fight me.", c2: "Sigmoid colectomy, end colostomy, rectal stump closed", parts: "Die Hard + Hartmann’s", a: "DIE HARTMANN’S", line: "Yippee-ki-yay, sigmoid." },
+        { c1: "Raymond Briggs hero who goes walking in the air", c2: "Anorectal ___: the test of sphincter squeeze pressure", parts: "The Snowman + Manometry", a: "THE SNOWMANOMETRY", line: "Resting pressure: frozen." },
+        { c1: "The duo behind “Last Christmas” (exclamation mark compulsory)", c2: "Benign, disorganised overgrowth, like a Peutz–Jeghers polyp", parts: "Wham! + Hamartoma", a: "WHAMARTOMA!", line: "Benign, which is more than can be said for the earworm." },
+        { c1: "Flaming festive dessert, as your nan calls it: Christmas ___", c2: "The nerve that supplies the external anal sphincter", parts: "Christmas pud + Pudendal nerve", a: "CHRISTMAS PUDENDAL", line: "Please don’t set fire to this one." }
+      ]
+    },
+
+    {
+      id: "r3", theme: "stage", show: "Catchphrase", name: "Say What You See", kind: "buzz",
+      scoring: "1 point each",
+      points: 1, timer: 15,
+      blurb: "Eight emoji puzzles, some festive and some anatomical. One of them is just a punctuation mark.",
+      notes: "Near misses get: “It’s good, but it’s not right.”",
+      puzzles: [
+        { e: "🔚🎄", a: "Last Christmas", x: "Wham!, 1984. Sorry for the earworm.", how: "End + Christmas tree" },
+        { e: "🛑🐎🐎🐎", a: "Stop the Cavalry", x: "Jona Lewie, 1980, and somehow a Christmas song.", how: "Stop sign + horses" },
+        { e: "🥊📅", a: "Boxing Day", x: "Also known as St Stephen’s Day.", how: "Boxing glove + calendar day" },
+        { e: "🦜🅿️", a: "Polyp", x: "Polly + P.", how: "Polly the parrot + P" },
+        { e: ":", colon: true, a: "Colon", x: "You said what you saw.", how: "It’s literally a colon" },
+        { e: "🔍", suffix: "’em", a: "Caecum", x: "“Seek ’em.”", how: "Magnifying glass: seek ’em" },
+        { e: "🪑🔛", a: "Seton", x: "“Seat on.”", how: "Chair + on: seat on" },
+        { e: "🚗💥", suffix: "’em", a: "Rectum", x: "“Wrecked ’em.” Rectum? Damn near killed ’em.", how: "Car crash: wrecked ’em. Deliver the old joke with full commitment." }
+      ]
+    },
+
+    {
+      id: "r4", theme: "telegram", show: "Only Connect", name: "Missing Vowels", kind: "buzz",
+      scoring: "1 point a clue",
+      points: 1,
+      blurb: "Three categories, four clues each. We’ve taken out the vowels and moved the spaces.",
+      notes: "Y stays in. Spelling doesn’t need to be perfect, the phrase does.",
+      categories: [
+        { cat: "Christmas number ones", clues: [
+          { c: "MRB LBBY", a: "Mr Blobby", x: "1993" },
+          { c: "BHMN RHPS DY", a: "Bohemian Rhapsody", x: "1975 and 1991" },
+          { c: "KLLNG NTHN M", a: "Killing in the Name", x: "2009" },
+          { c: "MRRYX MSVR YBDY", a: "Merry Xmas Everybody", x: "1973" } ] },
+        { cat: "Overheard on a colorectal ward round", clues: [
+          { c: "HVY PNDYR BWLS", a: "Have you opened your bowels?" },
+          { c: "NYF LTS", a: "Any flatus?" },
+          { c: "STHS TMWR KNG", a: "Is the stoma working?" },
+          { c: "NLBYM TH", a: "Nil by mouth" } ] },
+        { cat: "Eponyms from the surgical take", clues: [
+          { c: "MRPH YSSGN", a: "Murphy’s sign" },
+          { c: "MCB RNYSP NT", a: "McBurney’s point" },
+          { c: "RVSN GSSGN", a: "Rovsing’s sign" },
+          { c: "CHRC TST RD", a: "Charcot’s triad" } ] }
+      ]
+    },
+
+    {
+      id: "r5", theme: "theatre", show: "Mastermind", name: "Specialist Subject: The Large Bowel", kind: "paper",
+      scoring: "1 point each",
+      timer: 15,
+      blurb: "Ten questions on the large bowel, including one about a king who died on the toilet.",
+      notes: "Read each once, slowly and menacingly. If anyone interrupts: “I’ve started, so I’ll finish.”",
+      questions: [
+        { q: "How many taeniae coli run along the colon?", a: "Three", x: "Three ribbons of muscle." },
+        { q: "Which part of the large bowel takes its name from the Latin for “blind”?", a: "Caecum", x: "From caecus, blind." },
+        { q: "Which King of Great Britain died on the toilet in 1760?", a: "George II", x: "Kensington Palace, 25 October 1760." },
+        { q: "Which French king’s 1686 anal fistula operation was so admired that courtiers reportedly asked for one too?", a: "Louis XIV", x: "Operated on by Charles-François Félix." },
+        { q: "Which saint is patron of gardeners, Paris cab drivers and haemorrhoid sufferers?", a: "St Fiacre", x: "Busy saint." },
+        { q: "On an abdominal X-ray, a sigmoid volvulus classically looks like what kind of bean?", a: "A coffee bean", x: "The coffee bean sign." },
+        { q: "In which city was the Bristol Stool Chart developed?", a: "Bristol", x: "Bristol Royal Infirmary. Have a free point." },
+        { q: "Total mesorectal excision was pioneered by which Basingstoke surgeon?", a: "Bill Heald", x: "First described in 1982. The “holy plane”." },
+        { q: "What’s the term for a constant urge to open your bowels, even when there’s nothing there?", a: "Tenesmus", x: "" },
+        { q: "Acute colonic pseudo-obstruction is named after which surgeon?", a: "Ogilvie", x: "Sir Heneage Ogilvie, 1948." }
+      ]
+    },
+
+    {
+      id: "r6", theme: "chalk", show: "Pointless", name: "The Room Is the 100", kind: "paper",
+      scoring: "3 if no other team has it, 1 if shared, 0 if wrong",
+      timer: 30,
+      blurb: "Each team writes one correct answer. The fewer teams that match you, the better.",
+      notes: "Go round the room: each team reads its answer. Tally, reveal the list, then enter scores (3 unique, 1 shared, 0 wrong).",
+      lists: [
+        { q: "Name any of Santa’s reindeer", answers: ["Dasher", "Dancer", "Prancer", "Vixen", "Comet", "Cupid", "Donner", "Blitzen", "Rudolph"], note: "Accept Donder or Dunder. Not accepted: Olive, the other reindeer." },
+        { q: "Name a part of the large intestine", answers: ["Caecum", "Appendix", "Ascending colon", "Hepatic flexure", "Transverse colon", "Splenic flexure", "Descending colon", "Sigmoid colon", "Rectum", "Anal canal"], note: "Rectosigmoid junction: accept, you pedant. Anything from the small bowel: 0 points." }
+      ]
+    },
+
+    {
+      id: "r7", theme: "tiles", show: "Countdown", name: "Conundrum", kind: "buzz",
+      scoring: "2 points each",
+      points: 2, timer: 30,
+      blurb: "Unscramble nine letters into a festive or surgical word. You’ve got 30 seconds.",
+      notes: "The clock starts by itself. First buzz stops it; a wrong answer starts it again.",
+      conundrums: [
+        { s: "STOLETIME", a: "MISTLETOE", hint: "Festive" },
+        { s: "OILYMOTES", a: "ILEOSTOMY", hint: "Surgical", line: "Oily motes is also a fair description of the output." },
+        { s: "COMETCLOY", a: "COLECTOMY", hint: "Surgical, despite starting with a reindeer" }
+      ]
+    }
+  ],
+
+  tiebreak: {
+    q: "Across all twelve verses of “The Twelve Days of Christmas”, how many gifts does my true love send me in total?",
+    a: "364",
+    x: "One for nearly every day of the year, and 184 of them are birds.",
+    notes: "Only if needed. Tied teams each give a number; closest wins. 12+22+30+36+40+42+42+40+36+30+22+12 = 364."
+  },
+
+  spares: [
+    { kind: "Answer Smash", q: "Gift of the Magi that isn’t gold or myrrh + plant-based stimulant laxative", a: "FRANKINSENNA" },
+    { kind: "Answer Smash", q: "Commonest cause of biliary colic + German fruit loaf with a marzipan middle", a: "GALLSTOLLEN" },
+    { kind: "Answer Smash", q: "Sparkly tree garland + technique for placing a central line over a guidewire", a: "TINSELDINGER" },
+    { kind: "Answer Smash", q: "Berry in the sauce next to the turkey + saccular aneurysm of the circle of Willis", a: "CRANBERRY ANEURYSM" },
+    { kind: "Catchphrase", q: "📚📚📚", a: "PILES" },
+    { kind: "Conundrum", q: "COPYNODES", a: "ENDOSCOPY" },
+    { kind: "Tiebreaker", q: "In which year was the Bristol Stool Chart first published?", a: "1997 (closest wins)" }
+  ],
+
+  finale: { title: "Merry Christmas", line: "Bowels open, spirits high.", joke: "Here’s what you could have won: a speedboat. The budget got cut, so have a mince pie." }
+};

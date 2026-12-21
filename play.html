@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#13243A">
+<title>Christmas Quiz 2027 · Buzzer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/phone.css">
+</head>
+<body class="phone">
+<main id="app">
+  <section id="scrCode" class="scr" hidden>
+    <p class="kicker">Christmas Quiz 2027</p>
+    <h1>Join your team</h1>
+    <form id="codeForm" class="stack">
+      <label for="codeIn">Quiz code (it’s on the big screen)</label>
+      <input id="codeIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="ABCDE">
+      <button class="btn primary" type="submit">Next</button>
+      <p class="err" id="codeErr"></p>
+    </form>
+  </section>
+
+  <section id="scrName" class="scr" hidden>
+    <p class="kicker">Christmas Quiz 2027 · <span id="nameCode"></span></p>
+    <h1>Name your team</h1>
+    <form id="nameForm" class="stack">
+      <label for="nameIn">Team name (bowel puns earn a bonus point)</label>
+      <input id="nameIn" maxlength="24" autocomplete="off" placeholder="e.g. The Hartmann’s Heroes">
+      <button class="btn primary" type="submit">Join the quiz</button>
+      <p class="hint">Only one phone per team needs to join.</p>
+    </form>
+  </section>
+
+  <section id="scrBuzz" class="scr buzz-scr" hidden>
+    <header class="ph-head">
+      <span class="ph-chip" id="phChip"></span>
+      <span class="ph-team" id="phTeam"></span>
+      <span class="ph-score" id="phScore"></span>
+    </header>
+    <p class="ph-label" id="phLabel"></p>
+    <button id="buzzer" class="buzzer" type="button" disabled aria-describedby="phStatus"><span id="buzzWord">BUZZ</span></button>
+    <p class="ph-status" id="phStatus" aria-live="assertive">Connecting…</p>
+    <button class="link" id="renameBtn" type="button" hidden>Change team name</button>
+  </section>
+
+  <footer class="ph-foot"><i class="dot" id="phDot"></i><span id="phConn">Connecting</span></footer>
+</main>
+<script src="assets/vendor/mqtt.min.js"></script>
+<script src="assets/js/shared.js"></script>
+<script src="assets/js/play.js"></script>
+</body>
+</html>

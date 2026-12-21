@@ -6,7 +6,7 @@
   const code = (S.params.get("g") || "").toUpperCase();
   const bid = S.params.get("b") || "e";
   const key = S.params.get("k") || "";
-  let conn = null, rs = null, pub = null, slides = [];
+  let conn = null, rs = null, pub = null, slides = [], rmIdx = null, rmAt = "";
   const P = () => S.prefix(code);
 
   function setConn(s) {
@@ -65,12 +65,14 @@
     let txt;
     if (first) txt = `<b style="color:${first.color}">${esc(first.name)}</b> buzzed first` + (b.order.length > 1 ? `. Then ${b.order.slice(1).map(team).filter(Boolean).map((t) => esc(t.name)).join(", ")}` : "");
     else if (b.open) txt = "Buzzers open" + (b.locked.length ? `. Locked out: ${b.locked.map(team).filter(Boolean).map((t) => esc(t.name)).join(", ")}` : "");
-    else txt = s.mode === "buzz" ? "Buzzers closed" : (s.round ? "Paper round" : "");
+    else txt = s.mode === "buzz" ? "Buzzers closed" : (s.round ? (s.mode === "type" ? "Typing round" : "Paper round") : "");
     $("#rBState").innerHTML = txt;
     $("#rBuzz").classList.toggle("hot", !!first);
+    $("#rBuzz").hidden = s.mode === "type" && !first && !b.open;
     $("#rHalf").hidden = !s.half;
     document.querySelector(".r-judge").classList.toggle("nohalf", !s.half);
     $("#rSound").hidden = s.kind !== "sound";
+    renderMarks(s);
     $("#rBuzzBtn").textContent = b.open ? "Close buzzers" : "Open buzzers";
     $("#rTimerBtn").textContent = !s.timer ? "No clock here" : rs.timer.running ? "Pause clock (" + rs.timer.left + "s)" : rs.timer.total && rs.timer.left > 0 ? "Restart clock" : "Start clock";
 
@@ -89,8 +91,30 @@
     sel.value = String(rs.idx);
   }
 
+  // Typed rounds: what each team wrote for one question, with the marks. Follows the quiz unless you page away.
+  function renderMarks(s) {
+    const a = rs.ans, box = $("#rMark");
+    box.hidden = !a; $("#rWrote").hidden = !(a && a.revealed.length);
+    if (!a) return;
+    const at = rs.idx + ":" + rs.step; if (at !== rmAt) { rmAt = at; rmIdx = null; }
+    const auto = Math.max(0, a.items.findIndex((x) => x.id === a.cur));
+    const i = rmIdx == null ? auto : Math.max(0, Math.min(a.items.length - 1, rmIdx));
+    const it = a.items[i], full = S.typeItems(s.round).find((x) => x.id === it.id);
+    const shown = a.revealed.includes(it.id);
+    const got = Object.keys(it.t).filter((id) => it.t[id][0].trim()).length;
+    $("#rmTitle").innerHTML = `Question ${full.n} <small>${shown ? "revealed" : got + " of " + Object.keys(it.t).length + " in"}</small>`;
+    $("#rmAns").textContent = full.a || "Any on the list";
+    $("#rmRows").innerHTML = rs.teams.filter((t) => it.t[t.id]).map((t) => { const x = it.t[t.id];
+      return `<div class="rm-row ${x[1] ? "ok" : "no"}${x[2] ? " check" : ""}"><span class="chip" style="background:${t.color}"></span>
+        <span class="rm-t"><small>${esc(t.name)}</small>${x[0].trim() ? esc(x[0]) : "<em>nothing yet</em>"}</span>
+        <button data-mark="${x[1] ? 0 : 1}" data-id="${esc(t.id)}" data-aid="${esc(it.id)}" aria-label="${x[1] ? "Marked right. Change to wrong" : "Marked wrong. Change to right"}">${x[1] ? "✓" : "✗"}</button></div>`; }).join("") || '<p class="hint">No teams with phones.</p>';
+    document.querySelectorAll("[data-rm]").forEach((b) => { b.style.visibility = a.items.length > 1 ? "" : "hidden"; b.disabled = +b.dataset.rm < 0 ? i === 0 : i === a.items.length - 1; b.dataset.from = i; });
+  }
+
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button"); if (!btn) return;
+    if (btn.dataset.rm) { rmIdx = +btn.dataset.from + +btn.dataset.rm; render(); return; }
+    if (btn.dataset.mark != null) { send("mark", { aid: btn.dataset.aid, id: btn.dataset.id, v: btn.dataset.mark === "1" }); return; }
     if (btn.dataset.cmd) { send(btn.dataset.cmd); return; }
     if (btn.dataset.ov) { send("overlay", { name: rs && rs.overlay === btn.dataset.ov ? null : btn.dataset.ov }); return; }
     if (btn.dataset.d) { const row = btn.closest(".r-team"); if (row) send("score", { id: row.dataset.id, d: +btn.dataset.d }); }

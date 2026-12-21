@@ -11,7 +11,10 @@
   let timer = { total: 0, left: 0, running: false, last: 0, lastTick: -1 };
   const lastSeen = {};
   let overlay = null, panelSnap = {}, connecting = false;
-  let pubTimer = null;
+  let pubTimer = null, pubDue = 0;
+  // Typed rounds: what was open a moment ago (so answers in flight still count) and receipts for phones.
+  let lateIds = [], lateUntil = 0, wroteIdx = null;
+  const acks = {};
 
   const setupEl = $("#setup"), stage = $("#stage"), slideHost = $("#slideHost");
   const P = () => S.prefix(game.code);
@@ -23,14 +26,20 @@
   function defaults() {
     return {
       code: S.newCode(), key: S.rand(12), brokerId: null,
-      settings: { maxTeams: 6, buzzersOn: true, showScores: "live", sound: true },
+      settings: { maxTeams: 6, buzzersOn: true, typing: true, showScores: "live", sound: true },
+      answers: {}, over: {}, marks: {},
       teams: [], idx: 0, step: 0, buzzSeq: 0, opened: false, started: false, created: Date.now()
     };
   }
   function load() {
     try {
       const g = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-      if (g && g.code && Date.now() - g.created < 4 * 86400e3) return g;
+      if (g && g.code && Date.now() - g.created < 4 * 86400e3) {
+        if (g.settings.typing == null) g.settings.typing = true;
+        ["answers", "over", "marks"].forEach((k) => { g[k] = g[k] || {}; });
+        g.teams.forEach((t) => { if (t.phone && t.snd == null) t.snd = freeSound(g.teams); });
+        return g;
+      }
     } catch (e) {}
     return null;
   }
@@ -118,6 +127,12 @@
     return S.PALETTE.find((c) => !used.includes(c)) || S.PALETTE[game.teams.length % S.PALETTE.length];
   }
 
+  // A random buzzer sound that no other team has.
+  function freeSound(teams) {
+    const used = teams.map((t) => t.snd), free = S.BUZZERS.map((b, i) => i).filter((i) => !used.includes(i));
+    return free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * S.BUZZERS.length);
+  }
+
   function handlePlayer(m) {
     if (m.k === "hello") { schedulePublish(); return; }
     const id = String(m.id || "").slice(0, 40);
@@ -133,11 +148,18 @@
         return;
       }
       if (game.teams.length >= game.settings.maxTeams) { schedulePublish(); return; }
-      game.teams.push({ id, name: uniqueName(name, id), color: nextColor(), score: 0, phone: true });
-      Sound.play("join");
+      game.teams.push({ id, name: uniqueName(name, id), color: nextColor(), score: 0, phone: true, snd: freeSound(game.teams) });
+      if (game.settings.buzzersOn) Sound.buzzer(teamById(id).snd); else Sound.play("join");
       rebuild(); changed();
     } else if (m.k === "buzz") {
       onBuzz(id, m.b);
+    } else if (m.k === "ans") {
+      onAnswers(t, m);
+    } else if (m.k === "snd") {
+      const i = parseInt(m.s, 10);
+      if (!t || !S.BUZZERS[i] || buzz.open || game.teams.some((x) => x.id !== id && x.snd === i)) { schedulePublish(); return; }
+      if (t.snd !== i) { t.snd = i; Sound.buzzer(i); }
+      changed();
     } else if (m.k === "hb") {
       if (cur() && cur().kind === "lobby") renderSlots();
     }
@@ -155,15 +177,21 @@
       case "timer": toggleTimer(); break;
       case "sound": playClip(); break;
       case "score": { const t = teamById(m.id); const d = Math.max(-10, Math.min(10, parseInt(m.d, 10) || 0)); if (t && d) addScore(t.id, d, true); break; }
-      case "overlay": setOverlay(["qr", "board", null].includes(m.name) ? m.name : null); break;
+      case "mark": setMark(String(m.aid || ""), String(m.id || ""), !!m.v); break;
+      case "overlay": setOverlay(["qr", "board", "wrote", null].includes(m.name) ? m.name : null); break;
       case "hello": publishNow(); break;
     }
   }
 
   /* ---------------- Publishing ---------------- */
-  function schedulePublish() { clearTimeout(pubTimer); pubTimer = setTimeout(publishNow, 40); }
+  // Publish soon. Typed answers can wait a little longer, so a room full of typing doesn't flood the server.
+  function schedulePublish(ms) {
+    const due = Date.now() + (typeof ms === "number" ? ms : 40);
+    if (pubTimer && pubDue <= due) return;
+    clearTimeout(pubTimer); pubDue = due; pubTimer = setTimeout(publishNow, due - Date.now());
+  }
   function publishNow() {
-    clearTimeout(pubTimer);
+    clearTimeout(pubTimer); pubTimer = null;
     if (!conn || !conn.connected || !game) return;
     const s = cur();
     const revealAll = s.kind === "finale" && game.step >= s.steps;
@@ -173,13 +201,15 @@
       phase: game.idx === 0 ? "lobby" : (s.kind === "finale" ? "end" : "quiz"),
       label: s.round ? "Round " + s.roundNo + ": " + s.round.show : s.label,
       mode: s.round ? s.mode : "none",
-      buzzersOn: game.settings.buzzersOn, showScores, full: game.teams.length >= game.settings.maxTeams,
-      teams: game.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: showScores ? t.score : null })),
+      buzzersOn: game.settings.buzzersOn, typing: S.typing(game.settings), showScores, full: game.teams.length >= game.settings.maxTeams,
+      teams: game.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: showScores ? t.score : null, snd: t.snd, ack: acks[t.id] || 0 })),
+      ans: publicAnswers(),
       buzz: { open: buzz.open, id: buzz.id, order: buzz.order, locked: buzz.locked, winner: buzz.winner }
     }, { retain: true });
     conn.pub(P() + "r/" + game.key, {
       t: Date.now(), idx: game.idx, step: game.step, count: slides.length, settings: game.settings, code: game.code,
       teams: game.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: t.score, phone: !!t.phone, online: isOnline(t) })),
+      ans: remoteAnswers(),
       buzz: { open: buzz.open, id: buzz.id, order: buzz.order, locked: buzz.locked },
       timer: { running: timer.running, left: Math.ceil(timer.left), total: timer.total }, overlay
     }, { retain: true });
@@ -187,6 +217,94 @@
   const isOnline = (t) => !!(t.phone && lastSeen[t.id] && Date.now() - lastSeen[t.id] < 45000);
 
   function changed() { save(); schedulePublish(); updateDynamic(); }
+
+  /* ---------------- Typed answers ---------------- */
+  const scope = () => S.typeScope(cur(), game.step);
+  const itemById = (aid) => { for (const r of S.rounds(Q)) { const x = S.typeItems(r).find((i) => i.id === aid); if (x) return x; } return null; };
+  const phoneTeams = () => game.teams.filter((t) => t.phone);
+  function resultsFor(item) {
+    const all = game.answers[item.id] || {}, texts = {};
+    phoneTeams().forEach((t) => { texts[t.id] = all[t.id] || ""; });
+    const over = game.over[item.id] || {}, o = {};
+    Object.keys(over).forEach((id) => { if (id in texts) o[id] = over[id]; });
+    return S.scoreItem(item, texts, o);
+  }
+  function onAnswers(t, m) {
+    if (!t || !m.a || typeof m.a !== "object") return;
+    const sc = scope(), ok = (sc ? sc.open : []).concat(Date.now() < lateUntil ? lateIds : []);
+    let hit = false;
+    Object.keys(m.a).slice(0, 40).forEach((aid) => {
+      if (!ok.includes(aid)) return;
+      const text = String(m.a[aid] || "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 60);
+      const box = game.answers[aid] || (game.answers[aid] = {});
+      if (box[t.id] === text) return;
+      box[t.id] = text; hit = true;
+      if (game.marks[aid]) markItem(aid);
+    });
+    acks[t.id] = Math.max(acks[t.id] || 0, Number(m.n) || 0);
+    if (hit) { save(); renderBuzz(); renderWho(); if (sc && !sc.open.length) updateDynamic(); }
+    schedulePublish(500);
+  }
+  // Mark one question for every team and move the scores by whatever changed, so doing it twice is harmless.
+  function markItem(aid) {
+    const item = itemById(aid); if (!item) return;
+    const res = resultsFor(item), old = game.marks[aid] || {}, now = {};
+    game.teams.forEach((t) => {
+      const pts = res[t.id] ? res[t.id].pts : 0;
+      if (pts !== (old[t.id] || 0)) t.score = Math.max(-99, Math.min(999, t.score + pts - (old[t.id] || 0)));
+      if (pts) now[t.id] = pts;
+    });
+    game.marks[aid] = now;
+  }
+  function markRevealed() { const sc = scope(); if (sc) sc.revealed.forEach((aid) => { if (!game.marks[aid]) markItem(aid); }); }
+  function setMark(aid, tid, v) {
+    const t = teamById(tid); if (!itemById(aid) || !t || !t.phone) return;
+    (game.over[aid] || (game.over[aid] = {}))[tid] = v;
+    if (game.marks[aid]) markItem(aid);
+    renderWho(); renderBuzz(); changed();
+  }
+  // What the phones see. Answers and marks only go out once they've been revealed on screen.
+  function publicAnswers() {
+    const sc = scope(); if (!sc || !sc.shown.length) return null;
+    const res = {};
+    sc.revealed.forEach((aid) => {
+      const item = sc.items.find((x) => x.id === aid), r = resultsFor(item), p = {};
+      Object.keys(r).forEach((id) => { p[id] = r[id].pts; });
+      res[aid] = { a: item.a || "", p };
+    });
+    return { items: sc.items.filter((x) => sc.shown.includes(x.id)).map((x) => ({ id: x.id, n: x.n, q: x.q })), of: sc.items.length, open: sc.open, cur: sc.cur, res, over: cur().kind === "roundEnd" };
+  }
+  function remoteAnswers() {
+    const sc = scope(); if (!sc || !sc.shown.length) return null;
+    return { cur: sc.cur, revealed: sc.revealed, items: sc.shown.map((aid) => {
+      const r = resultsFor(sc.items.find((x) => x.id === aid)), t = {};
+      Object.keys(r).forEach((id) => { t[id] = [r[id].x, r[id].ok ? 1 : 0, r[id].check ? 1 : 0, r[id].pts]; });
+      return { id: aid, t };
+    }) };
+  }
+  const dots = (teams) => teams.map((t) => `<i style="--c:${t.color}" title="${esc(t.name)}"></i>`).join("");
+  // Coloured dots beside each answer for the teams that got it. Left off while scores are hidden.
+  function renderWho() {
+    const s = cur(), sc = scope(); if (!sc) return;
+    $$("[data-who]", slideHost).forEach((el) => {
+      const aid = el.dataset.who, item = sc.items.find((x) => x.id === aid);
+      if (!item || !live() || !sc.revealed.includes(aid)) { el.innerHTML = ""; return; }
+      const r = resultsFor(item), key = el.dataset.key;
+      el.innerHTML = dots(phoneTeams().filter((t) => r[t.id] && r[t.id].ok && (key == null || r[t.id].key === key)));
+    });
+    if (overlay === "wrote" && s) refreshOverlay();
+  }
+  function typedIndicator() {
+    const sc = scope(), n = phoneTeams().length, s = cur(); if (!sc || !n) return "";
+    if (sc.open.length) {
+      const got = phoneTeams().filter((t) => String((game.answers[sc.cur] || {})[t.id] || "").trim()).length;
+      return got === n ? "All answers in" : `Answers in: ${got} of ${n}`;
+    }
+    if (s.kind === "answers") return game.step === 0 ? "Phones locked" : "";
+    if (s.kind === "roundEnd" || s.kind === "pointless" || !sc.revealed.includes(sc.cur) || !live()) return "";
+    const r = resultsFor(sc.items.find((x) => x.id === sc.cur)), right = phoneTeams().filter((t) => r[t.id].ok);
+    return `Got it: ${right.length} of ${n} <span class="who">${dots(right)}</span>`;
+  }
 
   /* ---------------- Setup screen ---------------- */
   function showSetup() {
@@ -228,12 +346,19 @@
             <p class="opt-help">Up to this many phones can join. You can also add teams without a phone.</p></div>
           <div class="opt"><p class="opt-label">Buzzers on phones</p>
             <div class="seg" data-k="buzzersOn"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
-            <p class="opt-help">Off makes every round a paper round.</p></div>
+            <p class="opt-help">Off turns the buzzer rounds into written rounds.</p></div>
+          <div class="opt"><p class="opt-label">Written rounds</p>
+            <div class="seg" data-k="typing"><button type="button" data-v="1">Type on phones</button><button type="button" data-v="0">Use paper</button></div>
+            <p class="opt-help">Typed answers are marked for you. Typos and US spelling are fine.</p></div>
+          <div class="opt"><p class="opt-label">Buzzer sounds</p>
+            <button type="button" class="btn small" id="hearBtn">Listen to all ${S.BUZZERS.length}</button>
+            <p class="opt-help">Each team gets a different one, and can swap it in the lobby.</p></div>
           <div class="opt"><p class="opt-label">Scores</p>
             <div class="seg" data-k="showScores"><button type="button" data-v="live">Show as we go</button><button type="button" data-v="end">Hide until the end</button></div></div>
           <div class="opt"><p class="opt-label">Sound effects</p>
             <div class="seg" data-k="sound"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
         </div>
+        <div class="bz-grid" id="bzGrid" hidden>${S.BUZZERS.map((b, i) => `<button type="button" data-b="${i}"><span>${b.e}</span>${esc(b.name)}</button>`).join("")}</div>
         <div class="conn-box"><i class="dot" id="setupDot"></i><p id="setupConn">Connecting to the buzzer server…</p><button class="link" id="nextServer" type="button">Try another server</button></div>
         <div class="remote-box">
           <div class="remote-qr" id="remoteQR"></div>
@@ -254,6 +379,8 @@
       st[k] = k === "showScores" ? v : v === "1";
       syncSetupControls(); rebuild(); save();
     });
+    $("#hearBtn").onclick = () => { const g = $("#bzGrid"); g.hidden = !g.hidden; $("#hearBtn").textContent = g.hidden ? `Listen to all ${S.BUZZERS.length}` : "Hide the sounds"; };
+    $("#bzGrid").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; Sound.unlock(); if (Sound.ctx) S.playBuzzer(Sound.ctx, +b.dataset.b); };
     $("#nextServer").onclick = () => connectNet(game.brokerId);
     $("#openLobby").onclick = () => {
       game.opened = true; Sound.unlock(); Sound.on = st.sound; save(); enterQuiz(false);
@@ -326,6 +453,14 @@
     game.idx = i; game.step = 0; onSlide({});
   }
 
+  // Note what's about to close, so answers already on their way in still count.
+  let openNow = [];
+  function trackOpen() {
+    const sc = scope(), open = sc ? sc.open : [], shut = openNow.filter((x) => !open.includes(x));
+    if (shut.length) { lateIds = shut; lateUntil = Date.now() + 3500; }
+    openNow = open;
+  }
+
   function onSlide(opts) {
     stopTimer();
     buzz.open = false; buzz.order = []; buzz.locked = []; buzz.winner = null;
@@ -336,6 +471,9 @@
   function enterStep(opts) {
     opts = opts || {};
     const s = cur();
+    trackOpen(); markRevealed();
+    if (overlay === "wrote") setOverlay(null);
+    wroteIdx = null;
     applyStep();
     if (!opts.back && !opts.resume && S.isBuzzStep(s, game.step)) openBuzz(true);
     else { buzz.open = false; buzz.order = []; }
@@ -360,7 +498,7 @@
     if (!teamById(id) || !buzz.open || b !== buzz.id) return;
     if (buzz.locked.includes(id) || buzz.order.includes(id)) return;
     buzz.order.push(id);
-    if (buzz.order.length === 1) { Sound.play("buzz"); pauseTimer(); pauseClip(); }
+    if (buzz.order.length === 1) { Sound.buzzer(teamById(id).snd); pauseTimer(); pauseClip(); }
     renderBuzz(); schedulePublish();
   }
   function correct(half) {
@@ -393,10 +531,13 @@
     if (buzz.open && !ans) {
       ind.className = "buzz-ind on";
       ind.innerHTML = `<span class="pulse"></span>Buzzers open${lockedNames.length ? `<small>Locked out: ${lockedNames.join(", ")}</small>` : ""}`;
-    } else { ind.className = "buzz-ind"; ind.innerHTML = ""; }
+    } else {
+      const ty = ans ? "" : typedIndicator();
+      ind.className = "buzz-ind" + (ty ? " on typed" : ""); ind.innerHTML = ty;
+    }
     if (ans) {
       const then = buzz.order.slice(1).map(teamById).filter(Boolean).map((t) => esc(t.name)).join(", ");
-      bb.innerHTML = `<div class="bb-inner" style="--c:${ans.color}"><p class="bb-l">Buzzed first</p><p class="bb-name">${esc(ans.name)}</p>${then ? `<p class="bb-then">Then: ${then}</p>` : ""}</div>`;
+      bb.innerHTML = `<div class="bb-inner" style="--c:${ans.color}"><p class="bb-l">${ans.snd != null && S.BUZZERS[ans.snd] ? S.BUZZERS[ans.snd].e + " " : ""}Buzzed first</p><p class="bb-name">${esc(ans.name)}</p>${then ? `<p class="bb-then">Then: ${then}</p>` : ""}</div>`;
       bb.classList.add("on");
     } else bb.classList.remove("on");
   }
@@ -509,17 +650,17 @@
           </div>
         </div>`;
       case "rules": {
-        const on = game.settings.buzzersOn;
-        const rows = S.rounds(Q).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.show)}</td><td>${esc(r.name.replace("Specialist Subject: ", ""))}</td><td>${r.kind === "buzz" && on ? "Buzzer" : "Paper"}</td><td>${esc(r.scoring.replace(", 1 for half", ""))}</td></tr>`).join("");
+        const on = game.settings.buzzersOn, ty = S.typing(game.settings);
+        const rows = S.rounds(Q).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.show)}</td><td>${esc(r.name.replace("Specialist Subject: ", ""))}</td><td>${r.kind === "buzz" && on ? "Buzzer" : ty ? "Type" : "Paper"}</td><td>${esc(r.scoring.replace(", 1 for half", ""))}</td></tr>`).join("");
         return `
         <div class="slide theme-studio light kind-rules">
           <p class="eyebrow">Before we start</p>
           <h2 class="h2">How it works</h2>
           <div class="rules-cols">
             <div class="rules-list">
-              <p>Teams of 3 to 5. ${on ? "One phone per team is your buzzer." : "One answer sheet per team."}</p>
+              <p>Teams of 3 to 5. ${on && ty ? "One phone per team does the buzzing and the typing." : on ? "One phone per team is your buzzer." : ty ? "One phone per team for your answers." : "One answer sheet per team."}</p>
               ${on ? "<p><b>Buzzer rounds:</b> first team to buzz answers. Get it wrong and you’re locked out for that question.</p>" : ""}
-              <p><b>Paper rounds:</b> write it down, swap sheets with the team next door, and mark the way you’d want to be judged at M&amp;M.</p>
+              ${ty ? "<p><b>Typing rounds:</b> type your answers on the team phone. You can change them until the answers go up. Typos are fine. So is American spelling, though we will notice.</p>" : `<p><b>Paper rounds:</b> write it down, swap sheets with the team next door, and mark the way you’d want to be judged at M&amp;M.</p>`}
               <p>There’s a bonus point for the best bowel-based team name. No other phones, unless you’re on call, in which case sorry.</p>
             </div>
             <table class="rounds"><thead><tr><th>#</th><th>Show</th><th>Round</th><th>How</th><th>Scoring</th></tr></thead><tbody>${rows}</tbody></table>
@@ -532,11 +673,11 @@
         return `
         <div class="slide theme-${r.theme} kind-title">${deco(r.theme)}
           <div class="title-wrap">
-            <p class="eyebrow">Round ${s.roundNo} of ${S.rounds(Q).length} · ${s.mode === "buzz" ? "Buzzer round" : "Paper round"}</p>
+            <p class="eyebrow">Round ${s.roundNo} of ${S.rounds(Q).length} · ${s.mode === "buzz" ? "Buzzer round" : s.mode === "type" ? "Typing round" : "Paper round"}</p>
             <h1 class="show">${esc(r.show)}</h1>
             <p class="sub">${esc(r.name)}</p>
             <p class="blurb">${esc(r.blurb)}</p>
-            <p class="scoring">${esc(r.scoring)}${s.mode === "buzz" ? ". First to buzz answers; a wrong answer locks you out." : ". Write your answers down."}</p>
+            <p class="scoring">${esc(r.scoring)}${s.mode === "buzz" ? ". First to buzz answers; a wrong answer locks you out." : s.mode === "type" ? ". Type your answers on the team phone." : ". Write your answers down."}</p>
             ${ex}
           </div>
         </div>`;
@@ -555,7 +696,7 @@
         const r = s.round;
         const items = r.questions.map((q, i) => `
           <div class="ans" data-i="${i}"><span class="ans-n">${r.theme === "theatre" ? roman(i + 1) : i + 1}</span>
-            <div class="ans-t"><p class="ans-a">${esc(q.a)}</p>${q.x ? `<p class="ans-x">${esc(q.x)}</p>` : ""}</div></div>`).join("");
+            <div class="ans-t"><p class="ans-a">${esc(q.a)}<span class="who" data-who="${s.mode === "type" ? r.id + "-q" + (i + 1) : ""}"></span></p>${q.x ? `<p class="ans-x">${esc(q.x)}</p>` : ""}</div></div>`).join("");
         return `
         <div class="slide theme-${r.theme} kind-answers">${deco(r.theme)}
           <p class="eyebrow">${esc(r.show)}</p>
@@ -613,7 +754,7 @@
           <p class="eyebrow">The room is your 100 · ${s.qn} of ${s.of}</p>
           <p class="chalk-q">${esc(d.q)}</p>
           <p class="chalk-rule">One answer per team. 3 points if nobody else has it, 1 if another team does, 0 if it’s wrong.</p>
-          <div class="chalk-list reveal">${d.answers.map((a) => `<span class="chalk-item">${esc(a)}</span>`).join("")}</div>
+          <div class="chalk-list reveal">${d.answers.map((a) => `<span class="chalk-item">${esc(a)}<span class="who" data-who="${s.mode === "type" ? s.round.id + "-q" + s.qn : ""}" data-key="${esc(a)}"></span></span>`).join("")}</div>
           <p class="chalk-note reveal">${esc(d.note)}</p>
           ${timerBar()}
         </div>`;
@@ -716,7 +857,7 @@
     let h = "";
     for (let i = 0; i < n; i++) {
       const t = game.teams[i];
-      h += t ? `<div class="slot in" style="--c:${t.color}"><span class="chip"></span><span class="nm">${esc(t.name)}</span>${t.phone ? `<i class="dot ${isOnline(t) ? "online" : "offline"}"></i>` : ""}</div>`
+      h += t ? `<div class="slot in" style="--c:${t.color}"><span class="chip"></span><span class="nm">${esc(t.name)}</span>${t.phone && game.settings.buzzersOn && S.BUZZERS[t.snd] ? `<span class="bz" title="${esc(S.BUZZERS[t.snd].name)}">${S.BUZZERS[t.snd].e}</span>` : ""}${t.phone ? `<i class="dot ${isOnline(t) ? "online" : "offline"}"></i>` : ""}</div>`
              : `<div class="slot"><span class="nm">Waiting for a team…</span></div>`;
     }
     box.className = "slots" + (n > 8 ? " many" : "");
@@ -734,7 +875,8 @@
     box.innerHTML = `<div class="bd-rows${r.length > 8 ? " many" : ""}">` + r.map((x) => `
       <div class="bd-row" style="--c:${x.t.color}"><span class="bd-rank">${x.tied ? "=" : ""}${S.ordinal(x.rank)}</span><span class="bd-name">${esc(x.t.name)}</span>
         <span class="bd-bar"><span style="width:${Math.max(2, (x.t.score / max) * 100)}%"></span></span><span class="bd-score">${x.t.score}</span></div>`).join("") + "</div>" +
-      (s.mode === "paper" ? '<p class="vault-small">Quizmaster: add this round’s points in Scores, and the board updates live.</p>' : "");
+      (s.mode === "paper" ? '<p class="vault-small">Quizmaster: add this round’s points in Scores, and the board updates live.</p>'
+        : s.mode === "type" && game.teams.some((t) => !t.phone) ? '<p class="vault-small">Quizmaster: teams without a phone need their points adding in Scores.</p>' : "");
   }
   function renderFinale() {
     const box = $("#finRows"); if (!box) return;
@@ -765,6 +907,7 @@
       el.classList.toggle("current", Math.floor(st / 2) === i && st < 2 * i + 1);
     });
     if (s.kind === "finale") renderFinale();
+    renderWho();
   }
 
   function updateDynamic() {
@@ -772,12 +915,14 @@
     if (s.kind === "lobby") renderSlots();
     if (s.kind === "roundEnd") renderBoard();
     if (s.kind === "finale") renderFinale();
+    renderWho();
     refreshOverlay();
     updateBar();
   }
 
   /* ---------------- Overlays ---------------- */
   function setOverlay(name) {
+    if (name === "wrote" && overlay !== "wrote") { const sc = scope(); if (!sc || !sc.revealed.length) { toast(sc ? "Reveal an answer first" : "No typed answers on this slide"); return; } }
     if (name === "panel") panelSnap = Object.fromEntries(game.teams.map((t) => [t.id, t.score]));
     overlay = overlay === name ? null : name;
     renderOverlay(); schedulePublish();
@@ -795,6 +940,7 @@
           <button class="btn" data-act="close">Close</button></div>
       </div>`;
     else if (overlay === "board") o.innerHTML = `<div class="ov-box board-ovl"><p class="eyebrow">Scoreboard</p><div class="board" id="ovBoard"></div><button class="btn" data-act="close">Close</button></div>`;
+    else if (overlay === "wrote") o.innerHTML = '<div class="ov-box wrote" id="wroteBox"></div>';
     else if (overlay === "help") o.innerHTML = `
       <div class="ov-box help-ovl"><p class="eyebrow">Keyboard shortcuts</p>
         <table class="keys">
@@ -804,6 +950,7 @@
           <tr><td>C / H / X</td><td>Correct / half marks / wrong for the team that buzzed</td></tr>
           <tr><td>T</td><td>Start, pause or restart the clock</td></tr>
           <tr><td>A</td><td>Play the sound again (noises round)</td></tr>
+          <tr><td>W</td><td>Show what everyone wrote (typing rounds)</td></tr>
           <tr><td>P</td><td>Scores: add points, add or remove teams</td></tr>
           <tr><td>S</td><td>Scoreboard</td></tr>
           <tr><td>Q</td><td>Join QR code</td></tr>
@@ -816,6 +963,7 @@
   }
   function refreshOverlay() {
     if (overlay === "panel") { const l = $(".pr-list"); if (l) l.outerHTML = panelList(); }
+    if (overlay === "wrote") { const b = $("#wroteBox"); if (b) b.innerHTML = wroteHtml(); }
     if (overlay === "board") {
       const b = $("#ovBoard"); if (!b) return;
       if (!live()) { b.innerHTML = '<div class="vault"><p class="vault-big">Scores are hidden until the end.</p><p class="vault-small">The quizmaster remote shows the totals.</p></div>'; return; }
@@ -823,12 +971,26 @@
       b.innerHTML = `<div class="bd-rows${r.length > 8 ? " many" : ""}">` + r.map((x) => `<div class="bd-row" style="--c:${x.t.color}"><span class="bd-rank">${x.tied ? "=" : ""}${S.ordinal(x.rank)}</span><span class="bd-name">${esc(x.t.name)}</span><span class="bd-bar"><span style="width:${Math.max(2, (x.t.score / max) * 100)}%"></span></span><span class="bd-score">${x.t.score}</span></div>`).join("") + "</div>";
     }
   }
+  function wroteHtml() {
+    const sc = scope(); if (!sc || !sc.revealed.length) return "";
+    const rv = sc.revealed, i = wroteIdx == null ? rv.length - 1 : Math.max(0, Math.min(rv.length - 1, wroteIdx));
+    const item = sc.items.find((x) => x.id === rv[i]), r = resultsFor(item), ts = phoneTeams();
+    const rows = ts.map((t) => { const x = r[t.id];
+      return `<div class="wr-row ${x.ok ? "ok" : "no"}" style="--c:${t.color}"><span class="chip"></span><span class="wr-team">${esc(t.name)}</span>
+        <span class="wr-text">${x.x.trim() ? esc(x.x) : '<em>left it blank</em>'}</span>${item.list && live() ? `<span class="wr-pts">${x.pts}</span>` : ""}
+        <button data-act="flip" data-id="${esc(t.id)}" data-aid="${esc(item.id)}" data-v="${x.ok ? 0 : 1}" title="Click to change the mark">${x.ok ? "✓" : "✗"}</button></div>`; }).join("");
+    return `<p class="eyebrow">What everyone wrote · Question ${item.n}</p>
+      <p class="wr-q">${esc(item.q)}</p>${item.a ? `<p class="wr-a">${esc(item.a)}</p>` : ""}
+      <div class="wr-rows${ts.length > 6 ? " two" : ""}">${rows || '<p class="empty">No teams with phones.</p>'}</div>
+      <div class="wr-foot">${rv.length > 1 ? `<button class="btn" data-act="wprev"${i === 0 ? " disabled" : ""}>‹ Previous</button><button class="btn" data-act="wnext"${i === rv.length - 1 ? " disabled" : ""}>Next ›</button>` : ""}<button class="btn" data-act="close">Close</button></div>`;
+  }
   function panelList() {
     const lv = live();
     const rows = game.teams.map((t) => {
       const delta = t.score - (panelSnap[t.id] == null ? 0 : panelSnap[t.id]);
       return `<div class="pr" data-id="${esc(t.id)}"><span class="chip" style="background:${t.color}"></span>
         <button class="pr-name" data-act="rename" title="Rename">${esc(t.name)}</button>
+        ${t.phone && S.BUZZERS[t.snd] ? `<button class="pr-snd" data-act="swapsound" title="${esc(S.BUZZERS[t.snd].name)}. Click for a different sound">${S.BUZZERS[t.snd].e}</button>` : ""}
         <span class="pr-score">${lv ? t.score : (delta ? (delta > 0 ? "+" : "") + delta : "")}</span>
         <span class="pr-btns"><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="2">+2</button><button data-d="3">+3</button></span>
         <button class="pr-x" data-act="remove" title="Remove team" aria-label="Remove ${esc(t.name)}">×</button></div>`;
@@ -847,6 +1009,7 @@
     return `<div class="ov-box settings">
       <p class="eyebrow">Settings</p>
       <div class="set-row"><span>Buzzers on phones</span><div class="seg" data-k="buzzersOn"><button data-v="1" class="${st.buzzersOn ? "on" : ""}">On</button><button data-v="0" class="${!st.buzzersOn ? "on" : ""}">Off</button></div></div>
+      <div class="set-row"><span>Written rounds</span><div class="seg" data-k="typing"><button data-v="1" class="${S.typing(st) ? "on" : ""}">Type on phones</button><button data-v="0" class="${!S.typing(st) ? "on" : ""}">Use paper</button></div></div>
       <div class="set-row"><span>Scores</span><div class="seg" data-k="showScores"><button data-v="live" class="${st.showScores === "live" ? "on" : ""}">Show as we go</button><button data-v="end" class="${st.showScores === "end" ? "on" : ""}">Hide until the end</button></div></div>
       <div class="set-row"><span>Sound</span><div class="seg" data-k="sound"><button data-v="1" class="${st.sound ? "on" : ""}">On</button><button data-v="0" class="${!st.sound ? "on" : ""}">Off</button></div></div>
       <div class="set-row"><span>Team spaces</span><div class="stepper"><button data-d="-1">−</button><span>${st.maxTeams}</span><button data-d="1">+</button></div></div>
@@ -860,10 +1023,16 @@
     const btn = e.target.closest("button"); if (!btn) return;
     const act = btn.dataset.act;
     if (act === "close") { setOverlay(null); return; }
+    if (overlay === "wrote") {
+      if (act === "flip") { setMark(btn.dataset.aid, btn.dataset.id, btn.dataset.v === "1"); return; }
+      const n = scope().revealed.length;
+      if (act === "wprev" || act === "wnext") { wroteIdx = Math.max(0, Math.min(n - 1, (wroteIdx == null ? n - 1 : wroteIdx) + (act === "wnext" ? 1 : -1))); refreshOverlay(); return; }
+    }
     if (overlay === "panel") {
       const row = btn.closest(".pr"); const id = row && row.dataset.id;
       if (btn.dataset.d && id) { addScore(id, +btn.dataset.d, true); return; }
       if (act === "remove" && id) { const t = teamById(id); if (t && confirm("Remove " + t.name + "?")) { game.teams = game.teams.filter((x) => x.id !== id); rebuild(); changed(); } return; }
+      if (act === "swapsound" && id) { const t = teamById(id); t.snd = freeSound(game.teams); Sound.unlock(); Sound.buzzer(t.snd); changed(); return; }
       if (act === "rename" && id) { const t = teamById(id); const n = cleanName(prompt("Team name", t.name)); if (n) { t.name = uniqueName(n, id); changed(); } return; }
     }
     if (overlay === "settings") {
@@ -872,7 +1041,7 @@
         const k = seg.dataset.k, v = btn.dataset.v;
         game.settings[k] = k === "showScores" ? v : v === "1";
         if (k === "sound") Sound.on = game.settings.sound;
-        if (k === "buzzersOn") { const keep = game.idx; rebuild(); game.idx = keep; renderSlide(); applyStep(); }
+        if (k === "buzzersOn" || k === "typing") { const keep = game.idx; rebuild(); game.idx = keep; renderSlide(); trackOpen(); applyStep(); renderBuzz(); }
         renderOverlay(); changed(); return;
       }
       if (btn.dataset.d) { game.settings.maxTeams = Math.max(Math.max(2, game.teams.length), Math.min(12, game.settings.maxTeams + +btn.dataset.d)); renderOverlay(); changed(); return; }
@@ -915,6 +1084,7 @@
 
   /* ---------------- Control bar and keys ---------------- */
   function updateBar() {
+    const wb = $("#wroteBtn"); if (wb && game && slides.length) wb.hidden = !(cur().mode === "type" && cur().kind !== "title");
     const d = $("#connDot"), t = $("#connText"), p = $("#slidePos");
     if (d) d.className = "dot " + connState;
     if (t && game) {
@@ -937,7 +1107,7 @@
       case "buzz": toggleBuzz(); break; case "correct": correct(false); break; case "half": correct(true); break; case "wrong": wrong(); break;
       case "timer": toggleTimer(); break; case "panel": setOverlay("panel"); break; case "board": setOverlay("board"); break;
       case "qr": setOverlay("qr"); break; case "settings": setOverlay("settings"); break; case "help": setOverlay("help"); break;
-      case "sound": playClip(); break;
+      case "sound": playClip(); break; case "wrote": setOverlay("wrote"); break;
       case "full": if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); break;
       case "mute": game.settings.sound = !game.settings.sound; Sound.on = game.settings.sound; toast(Sound.on ? "Sound on" : "Sound off"); save(); break;
     }
@@ -948,7 +1118,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
     const map = { ArrowRight: "next", " ": "next", PageDown: "next", Enter: "next", ArrowLeft: "prev", PageUp: "prev",
-      b: "buzz", c: "correct", h: "half", x: "wrong", t: "timer", p: "panel", s: "board", q: "qr", f: "full", m: "mute", a: "sound", "?": "help" };
+      b: "buzz", c: "correct", h: "half", x: "wrong", t: "timer", p: "panel", s: "board", w: "wrote", q: "qr", f: "full", m: "mute", a: "sound", "?": "help" };
     const a = map[k] || map[k.toLowerCase()];
     if (k === "Escape") { if (overlay) setOverlay(null); return; }
     if (!a) return;

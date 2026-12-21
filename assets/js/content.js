@@ -1,4 +1,8 @@
-/* All the quiz content. Edit questions here: each round is one block. */
+/* All the quiz content. Edit questions here: each round is one block.
+
+   Typed answers are marked against "a". Capitals, typos and US spelling are forgiven already.
+   Add accept: ["Other answer"] for a different right answer, and not: ["Wrong one"] for a
+   wrong answer that looks too much like the right one. */
 window.QUIZ = {
   title: "Christmas Quiz 2027",
   eyebrow: "Live from the surgical department",
@@ -13,15 +17,15 @@ window.QUIZ = {
       timer: 10,
       questions: [
         { q: "In “The Twelve Days of Christmas”, how many lords are a-leaping?", a: "Ten", x: "The drummers drumming are twelve." },
-        { q: "Which Christmas vegetable is named after a Belgian city?", a: "Brussels sprouts", x: "Lead sponsor of Boxing Day flatus." },
-        { q: "What’s the medical term for a rumbling tummy?", a: "Borborygmi", x: "Accept borborygmus." },
-        { q: "What is a male turkey called?", a: "A tom", x: "Accept gobbler." },
+        { q: "Which Christmas vegetable is named after a Belgian city?", a: "Brussels sprouts", accept: ["Sprouts", "Brussels"], x: "Lead sponsor of Boxing Day flatus." },
+        { q: "What’s the medical term for a rumbling tummy?", a: "Borborygmi", accept: ["Borborygmus"], x: "Accept borborygmus." },
+        { q: "What is a male turkey called?", a: "A tom", accept: ["Gobbler", "Stag", "Tom turkey"], x: "Accept gobbler or stag." },
         { q: "What is Scrooge’s first name?", a: "Ebenezer", x: "Bah, humbug." },
-        { q: "Which is the only bone in the body that doesn’t articulate with another bone?", a: "The hyoid", x: "Held up by muscles and good intentions." },
-        { q: "In Home Alone, which city is Kevin’s family flying to when they leave him behind?", a: "Paris", x: "Head count: one short." },
-        { q: "Which YouTube couple scored five Christmas number ones in a row, mostly about sausage rolls?", a: "LadBaby", x: "2018 to 2022, mostly about sausage rolls." },
-        { q: "According to the Bible, how many wise men visited the baby Jesus?", a: "It doesn’t say", x: "Matthew lists three gifts but never says how many men. Give the point for “trick question”." },
-        { q: "Which gas makes up most of the average fart?", a: "Nitrogen", x: "It’s mostly swallowed air, though methane gets the blame." }
+        { q: "Which is the only bone in the body that doesn’t articulate with another bone?", a: "The hyoid", accept: ["Hyoid bone"], not: ["Thyroid"], x: "Held up by muscles and good intentions." },
+        { q: "In Home Alone, which city is Kevin’s family flying to when they leave him behind?", a: "Paris", accept: ["Paris France"], x: "Head count: one short." },
+        { q: "Which YouTube couple scored five Christmas number ones in a row, mostly about sausage rolls?", a: "LadBaby", accept: ["Mark and Roxanne Hoyle", "Mark Hoyle"], x: "2018 to 2022, mostly about sausage rolls." },
+        { q: "According to the Bible, how many wise men visited the baby Jesus?", a: "It doesn’t say", accept: ["Does not say", "Didn’t say", "Never says", "Not say", "Not stated", "Isn’t stated", "Not specified", "Isn’t specified", "Doesn’t specify", "Unspecified", "Not mentioned", "Doesn’t mention", "Unknown", "Not known", "Nobody knows", "No one knows", "We don’t know", "Not given", "No number", "Trick question"], x: "Matthew lists three gifts but never says how many men. Give the point for “trick question”." },
+        { q: "Which gas makes up most of the average fart?", a: "Nitrogen", accept: ["N2"], not: ["Hydrogen", "Oxygen"], x: "It’s mostly swallowed air, though methane gets the blame." }
       ]
     },
 
@@ -95,15 +99,15 @@ window.QUIZ = {
       notes: "Read each once, slowly and menacingly. If anyone interrupts: “I’ve started, so I’ll finish.”",
       questions: [
         { q: "How many taeniae coli run along the colon?", a: "Three", x: "Three ribbons of muscle." },
-        { q: "Which part of the large bowel takes its name from the Latin for “blind”?", a: "Caecum", x: "From caecus, blind." },
+        { q: "Which part of the large bowel takes its name from the Latin for “blind”?", a: "Caecum", not: ["Rectum"], x: "From caecus, blind." },
         { q: "Which King of Great Britain died on the toilet in 1760?", a: "George II", x: "Kensington Palace, 25 October 1760." },
-        { q: "Which French king’s 1686 anal fistula operation was so admired that courtiers reportedly asked for one too?", a: "Louis XIV", x: "Operated on by Charles-François Félix." },
-        { q: "Which saint is patron of gardeners, Paris cab drivers and haemorrhoid sufferers?", a: "St Fiacre", x: "Busy saint." },
-        { q: "On an abdominal X-ray, a sigmoid volvulus classically looks like what kind of bean?", a: "A coffee bean", x: "The coffee bean sign." },
+        { q: "Which French king’s 1686 anal fistula operation was so admired that courtiers reportedly asked for one too?", a: "Louis XIV", accept: ["Lewis XIV"], x: "Operated on by Charles-François Félix." },
+        { q: "Which saint is patron of gardeners, Paris cab drivers and haemorrhoid sufferers?", a: "St Fiacre", accept: ["Fiachra"], x: "Busy saint." },
+        { q: "On an abdominal X-ray, a sigmoid volvulus classically looks like what kind of bean?", a: "A coffee bean", accept: ["Coffee"], x: "The coffee bean sign." },
         { q: "In which city was the Bristol Stool Chart developed?", a: "Bristol", x: "Bristol Royal Infirmary. Have a free point." },
-        { q: "Total mesorectal excision was pioneered by which Basingstoke surgeon?", a: "Bill Heald", x: "First described in 1982. The “holy plane”." },
-        { q: "What’s the term for a constant urge to open your bowels, even when there’s nothing there?", a: "Tenesmus", x: "" },
-        { q: "Acute colonic pseudo-obstruction is named after which surgeon?", a: "Ogilvie", x: "Sir Heneage Ogilvie, 1948." }
+        { q: "Total mesorectal excision was pioneered by which Basingstoke surgeon?", a: "Bill Heald", accept: ["Heald", "Richard Heald", "RJ Heald"], not: ["Healy"], x: "First described in 1982. The “holy plane”." },
+        { q: "What’s the term for a constant urge to open your bowels, even when there’s nothing there?", a: "Tenesmus", not: ["Tetanus"], x: "" },
+        { q: "Acute colonic pseudo-obstruction is named after which surgeon?", a: "Ogilvie", accept: ["Ogilvie’s syndrome", "Heneage Ogilvie"], x: "Sir Heneage Ogilvie, 1948." }
       ]
     },
 
@@ -113,9 +117,11 @@ window.QUIZ = {
       timer: 30,
       blurb: "Each team writes one correct answer. The fewer teams that match you, the better.",
       notes: "Go round the room: each team reads its answer. Tally, reveal the list, then enter scores (3 unique, 1 shared, 0 wrong).",
+      typeNotes: "The phones do the sums: 3 if nobody else has it, 1 if shared, 0 if wrong. Press W after the reveal to show what everyone wrote.",
       lists: [
-        { q: "Name any of Santa’s reindeer", answers: ["Dasher", "Dancer", "Prancer", "Vixen", "Comet", "Cupid", "Donner", "Blitzen", "Rudolph"], note: "Accept Donder or Dunder. Not accepted: Olive, the other reindeer." },
-        { q: "Name a part of the large intestine", answers: ["Caecum", "Appendix", "Ascending colon", "Hepatic flexure", "Transverse colon", "Splenic flexure", "Descending colon", "Sigmoid colon", "Rectum", "Anal canal"], note: "Rectosigmoid junction: accept, you pedant. Anything from the small bowel: 0 points." }
+        { q: "Name any of Santa’s reindeer", answers: ["Dasher", "Dancer", "Prancer", "Vixen", "Comet", "Cupid", "Donner", "Blitzen", "Rudolph"], accept: { Donner: ["Donder", "Dunder"], Blitzen: ["Blixem"], Rudolph: ["Rudolf"] }, not: ["Olive"], note: "Accept Donder or Dunder. Not accepted: Olive, the other reindeer." },
+        { q: "Name a part of the large intestine", answers: ["Caecum", "Appendix", "Ascending colon", "Hepatic flexure", "Transverse colon", "Splenic flexure", "Descending colon", "Sigmoid colon", "Rectum", "Anal canal"], also: ["Rectosigmoid junction"],
+          accept: { "Ascending colon": ["Ascending"], "Hepatic flexure": ["Right colic flexure"], "Transverse colon": ["Transverse"], "Splenic flexure": ["Left colic flexure"], "Descending colon": ["Descending"], "Sigmoid colon": ["Sigmoid"], "Anal canal": ["Anus"], "Rectosigmoid junction": ["Rectosigmoid"] }, note: "Rectosigmoid junction: accept, you pedant. Anything from the small bowel: 0 points." }
       ]
     },
 

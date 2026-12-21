@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex">
 <title>Quizmaster remote</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/phone.css">
+<link rel="stylesheet" href="assets/css/fonts.css?v=20261221">
+<link rel="stylesheet" href="assets/css/phone.css?v=20261221">
 </head>
 <body class="phone remote">
 <main id="app">
@@ -37,12 +37,20 @@
     <button data-cmd="next" class="primary">Next ▶</button>
   </nav>
 
+  <section class="r-mark" id="rMark" hidden>
+    <div class="rm-head"><button data-rm="-1" aria-label="Previous question">‹</button><p id="rmTitle"></p><button data-rm="1" aria-label="Next question">›</button></div>
+    <p class="rm-ans" id="rmAns"></p>
+    <div id="rmRows"></div>
+    <p class="hint" id="rmHint">Tap ✓ or ✗ to change a mark. Yellow means it’s worth a look.</p>
+  </section>
+
   <section class="r-tools">
     <button data-cmd="buzz" id="rBuzzBtn">Open buzzers</button>
     <button data-cmd="timer" id="rTimerBtn">Clock</button>
     <button data-cmd="sound" id="rSound" hidden>♪ Play sound</button>
     <button data-ov="qr">Join code</button>
     <button data-ov="board">Scoreboard</button>
+    <button data-ov="wrote" id="rWrote" hidden>Show the room what everyone wrote</button>
   </section>
 
   <section class="r-scores">
@@ -58,8 +66,9 @@
   <details class="r-spares"><summary>Spare questions</summary><div id="rSpares"></div></details>
 </main>
 <script src="assets/vendor/mqtt.min.js"></script>
-<script src="assets/js/content.js"></script>
-<script src="assets/js/shared.js"></script>
-<script src="assets/js/remote.js"></script>
+<script src="assets/js/content.js?v=20261221"></script>
+<script src="assets/js/shared.js?v=20261221"></script>
+<script src="assets/js/marking.js?v=20261221"></script>
+<script src="assets/js/remote.js?v=20261221"></script>
 </body>
 </html>

@@ -121,6 +121,9 @@
   // Rounds marked draft: true are skipped until they're switched on.
   S.rounds = (Q) => Q.rounds.filter((r) => !r.draft);
 
+  // Written rounds are typed on phones unless the setting says paper.
+  S.typing = (settings) => !settings || settings.typing !== false;
+
   S.buildSlides = function (Q, settings, teamCount) {
     const out = [];
     const buzzersOn = !!(settings && settings.buzzersOn);
@@ -128,7 +131,7 @@
     out.push({ kind: "rules", theme: "studio", steps: 0, label: "How it works" });
     S.rounds(Q).forEach((r, ri) => {
       const roundNo = ri + 1;
-      const mode = r.kind === "buzz" && buzzersOn ? "buzz" : "paper";
+      const mode = r.kind === "buzz" && buzzersOn ? "buzz" : S.typing(settings) ? "type" : "paper";
       const base = { round: r, roundNo, theme: r.theme, mode };
       out.push(Object.assign({}, base, { kind: "title", steps: 0, label: "Round " + roundNo + ": " + r.show }));
       if (r.questions) {
@@ -184,25 +187,27 @@
     const o = { heading: slide.label, question: "", answer: "", extra: "", notes: "" };
     switch (slide.kind) {
       case "lobby": o.notes = "Teams scan the QR code on screen and type a team name. Press Next when everyone is in."; break;
-      case "rules": o.notes = "Explain buzzers vs paper rounds. Bonus point for the best bowel-based team name: add it from Scores."; break;
-      case "title": o.question = r.blurb; o.notes = r.notes + (slide.mode === "buzz" ? " Buzzers are ON for this round." : " Paper round: teams write answers."); break;
-      case "q": o.question = d.q; o.answer = d.a; o.extra = d.x; break;
+      case "rules": o.notes = "Explain the buzzer rounds and the written rounds. Bonus point for the best bowel-based team name: add it from Scores."; break;
+      case "title": o.question = r.blurb; o.notes = (slide.mode === "type" && r.typeNotes || r.notes) + (slide.mode === "buzz" ? " Buzzers are ON for this round." : slide.mode === "type" ? " Teams type their answers on their phones." : " Paper round: teams write answers."); break;
+      case "q": o.question = d.q; o.answer = d.a; o.extra = d.x;
+        if (slide.mode === "type" && slide.qn === slide.of) o.notes = "Last question. Give them a few seconds to finish typing: Next locks the phones."; break;
       case "answers": {
         const k = step; const qs = r.questions;
-        o.question = k < qs.length ? "Next to reveal: Q" + (k + 1) : "All answers shown. Next: enter scores at the end of round.";
-        o.answer = k < qs.length ? qs[k].a : ""; o.extra = k < qs.length ? qs[k].x : ""; break; }
+        o.question = k < qs.length ? "Next to reveal: Q" + (k + 1) : slide.mode === "type" ? "All answers shown. The points are already in." : "All answers shown. Next: enter scores at the end of round.";
+        o.answer = k < qs.length ? qs[k].a : ""; o.extra = k < qs.length ? qs[k].x : "";
+        if (slide.mode === "type" && k === 0) o.notes = "The phones are locked. Check the marking below, then press Next to reveal each answer."; break; }
       case "smash": o.question = d.c1 + "  +  " + d.c2; o.answer = d.a; o.extra = d.parts; o.notes = d.line; break;
       case "emoji": o.question = d.e + (d.suffix || ""); o.answer = d.a; o.extra = d.how; o.notes = d.x; break;
       case "vowels": {
         const ci = Math.floor(step / 2); const c = d.clues[ci];
         o.question = d.cat + ": clue " + (ci + 1) + " of " + d.clues.length + "  " + c.c;
         o.answer = c.a; o.extra = c.x || ""; break; }
-      case "pointless": o.question = d.q; o.answer = d.answers.join(", "); o.extra = d.note; o.notes = r.notes; break;
+      case "pointless": o.question = d.q; o.answer = d.answers.join(", "); o.extra = d.note; o.notes = slide.mode === "type" && r.typeNotes || r.notes; break;
       case "conundrum": o.question = d.s + " (" + d.hint + ")"; o.answer = d.a; o.notes = d.line || ""; break;
       case "picture": o.question = "Picture " + slide.qn + " (" + d.img + ")"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
       case "phrase": o.question = "“" + d.p + "”"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
       case "sound": o.question = "Sound " + slide.qn + ". It plays by itself; tap Play sound to hear it again."; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
-      case "roundEnd": o.notes = slide.mode === "paper" ? "Paper round: enter each team’s points for this round in Scores before moving on." : "Buzzer round: points were added as you went."; break;
+      case "roundEnd": o.notes = slide.mode === "type" ? "The typed answers have been marked and added up. Teams without a phone need their points adding in Scores." : slide.mode === "paper" ? "Paper round: enter each team’s points for this round in Scores before moving on." : "Buzzer round: points were added as you went."; break;
       case "tiebreak": o.question = Q.tiebreak.q; o.answer = Q.tiebreak.a; o.extra = Q.tiebreak.x; o.notes = Q.tiebreak.notes; break;
       case "finale": o.notes = "Each Next reveals one more team, from last place up to the winners."; break;
     }
@@ -227,6 +232,11 @@
     g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + start + dur);
     o.connect(g); g.connect(c.destination); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.05);
   }
+  // Each team's own buzzer. The sounds live in buzzers.js.
+  Sound.buzzer = function (i) {
+    if (!Sound.on || !Sound.ctx) return;
+    if (S.playBuzzer && S.BUZZERS[i]) S.playBuzzer(Sound.ctx, i); else Sound.play("buzz");
+  };
   Sound.play = function (name) {
     if (!Sound.on || !Sound.ctx) return;
     switch (name) {

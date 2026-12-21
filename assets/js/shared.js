@@ -196,7 +196,7 @@
         o.question = k < qs.length ? "Next to reveal: Q" + (k + 1) : slide.mode === "type" ? "All answers shown. The points are already in." : "All answers shown. Next: enter scores at the end of round.";
         o.answer = k < qs.length ? qs[k].a : ""; o.extra = k < qs.length ? qs[k].x : "";
         if (slide.mode === "type" && k === 0) o.notes = "The phones are locked. Check the marking below, then press Next to reveal each answer."; break; }
-      case "smash": o.question = d.c1 + "  +  " + d.c2; o.answer = d.a; o.extra = d.parts; o.notes = d.line; break;
+      case "smash": { const c = [d.c1, d.c2]; if (d.pic) c[d.pic.on - 1] = "[Picture: " + d.pic.name + "]"; o.question = c.join("  +  "); } o.answer = d.a; o.extra = d.parts; o.notes = d.line; break;
       case "emoji": o.question = d.e + (d.suffix || ""); o.answer = d.a; o.extra = d.how; o.notes = d.x; break;
       case "vowels": {
         const ci = Math.floor(step / 2); const c = d.clues[ci];
@@ -204,7 +204,7 @@
         o.answer = c.a; o.extra = c.x || ""; break; }
       case "pointless": o.question = d.q; o.answer = d.answers.join(", "); o.extra = d.note; o.notes = slide.mode === "type" && r.typeNotes || r.notes; break;
       case "conundrum": o.question = d.s + " (" + d.hint + ")"; o.answer = d.a; o.notes = d.line || ""; break;
-      case "picture": o.question = "Picture " + slide.qn + " (" + d.img + ")"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
+      case "picture": o.question = "Picture " + slide.qn + " (" + (d.key || d.img) + ")"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
       case "phrase": o.question = "“" + d.p + "”"; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
       case "sound": o.question = "Sound " + slide.qn + ". It plays by itself; tap Play sound to hear it again."; o.answer = d.a; o.extra = d.x || ""; o.notes = r.notes || ""; break;
       case "roundEnd": o.notes = slide.mode === "type" ? "The typed answers have been marked and added up. Teams without a phone need their points adding in Scores." : slide.mode === "paper" ? "Paper round: enter each team’s points for this round in Scores before moving on." : "Buzzer round: points were added as you went."; break;

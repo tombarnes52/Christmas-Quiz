@@ -33,18 +33,21 @@ window.QUIZ = {
       id: "r2", theme: "smash", show: "House of Games", name: "Answer Smash", kind: "buzz",
       scoring: "2 points a smash, 1 for half",
       points: 2, half: 1, timer: 20,
-      blurb: "Get both answers, then smash them together where they overlap.",
-      example: { parts: "Bethlehem + Haemorrhoids", a: "BETHLEHAEMORRHOIDS" },
+      blurb: "One picture, one written clue. Work out both answers, then smash them together where they overlap.",
+      example: { pic: { img: "pics/christmas-tree.svg" }, clue: "A wooden den up in the branches", a: "CHRISTMAS TREEHOUSE" },
       notes: "Overlap can be by sound as well as spelling. Be generous with spelling, strict with the smash.",
+      /* Each smash has two clues. "pic" swaps one of them for a picture: on: 1 for the first, on: 2 for the second.
+         The written version stays as a backup in case the picture won't load. "key" is the name used when you
+         load your own photo on the setup page. */
       smashes: [
-        { c1: "Bearded intruder who comes down your chimney on 24 December", c2: "The surgical join between two ends of bowel", parts: "Santa + Anastomosis", a: "SANTANASTOMOSIS", line: "Low leak rate, high chimney rate." },
-        { c1: "The bird you’ll still be eating in sandwiches on 3 January", c2: "What patients call laparoscopic surgery", parts: "Turkey + Keyhole surgery", a: "TURKEYHOLE SURGERY", line: "Three ports and a stuffing hole." },
-        { c1: "Monty the ___: star of the 2014 John Lewis Christmas advert", c2: "The commonest type of groin hernia", parts: "Penguin + Inguinal hernia", a: "PENGUINAL HERNIA", line: "Repaired with a small mesh and a fish finger." },
-        { c1: "Diathermy where current flows only between the forceps tips", c2: "2004 Christmas train film starring several Tom Hankses", parts: "Bipolar + The Polar Express", a: "THE BIPOLAR EXPRESS", line: "Next stop: haemostasis." },
-        { c1: "Bruce Willis film that is definitely a Christmas film. Fight me.", c2: "Sigmoid colectomy, end colostomy, rectal stump closed", parts: "Die Hard + Hartmann’s", a: "DIE HARTMANN’S", line: "Yippee-ki-yay, sigmoid." },
-        { c1: "Raymond Briggs hero who goes walking in the air", c2: "Anorectal ___: the test of sphincter squeeze pressure", parts: "The Snowman + Manometry", a: "THE SNOWMANOMETRY", line: "Resting pressure: frozen." },
-        { c1: "The duo behind “Last Christmas” (exclamation mark compulsory)", c2: "Benign, disorganised overgrowth, like a Peutz–Jeghers polyp", parts: "Wham! + Hamartoma", a: "WHAMARTOMA!", line: "Benign, which is more than can be said for the earworm." },
-        { c1: "Flaming festive dessert, as your nan calls it: Christmas ___", c2: "The nerve that supplies the external anal sphincter", parts: "Christmas pud + Pudendal nerve", a: "CHRISTMAS PUDENDAL", line: "Please don’t set fire to this one." }
+        { c1: "Bearded intruder who comes down your chimney on 24 December", c2: "The surgical join between two ends of bowel", pic: { on: 1, key: "santa", name: "Santa", img: "pics/santa.svg" }, parts: "Santa + Anastomosis", a: "SANTANASTOMOSIS", line: "Low leak rate, high chimney rate." },
+        { c1: "The bird you’ll still be eating in sandwiches on 3 January", c2: "What patients call laparoscopic surgery", pic: { on: 1, key: "turkey", name: "Turkey", img: "pics/turkey.svg" }, parts: "Turkey + Keyhole surgery", a: "TURKEYHOLE SURGERY", line: "Three ports and a stuffing hole." },
+        { c1: "Monty the ___: star of the 2014 John Lewis Christmas advert", c2: "The commonest type of groin hernia", pic: { on: 1, key: "penguin", name: "Penguin", img: "pics/penguin.svg" }, parts: "Penguin + Inguinal hernia", a: "PENGUINAL HERNIA", line: "Repaired with a small mesh and a fish finger." },
+        { c1: "Diathermy where current flows only between the forceps tips", c2: "2004 Christmas train film starring several Tom Hankses", pic: { on: 1, key: "bipolar", name: "Bipolar forceps", img: "pics/bipolar-forceps.svg" }, parts: "Bipolar + The Polar Express", a: "THE BIPOLAR EXPRESS", line: "Next stop: haemostasis." },
+        { c1: "Bruce Willis film that is definitely a Christmas film. Fight me.", c2: "Sigmoid colectomy, end colostomy, rectal stump closed", pic: { on: 2, key: "hartmanns", name: "Bag of Hartmann’s", img: "pics/fluid-bag.svg" }, parts: "Die Hard + Hartmann’s", a: "DIE HARTMANN’S", line: "Yippee-ki-yay, sigmoid." },
+        { c1: "Raymond Briggs hero who goes walking in the air", c2: "Anorectal ___: the test of sphincter squeeze pressure", pic: { on: 1, key: "snowman", name: "Snowman", img: "pics/snowman.svg" }, parts: "The Snowman + Manometry", a: "THE SNOWMANOMETRY", line: "Resting pressure: frozen." },
+        { c1: "Flaming festive dessert, as your nan calls it: Christmas ___", c2: "The nerve that supplies the external anal sphincter", pic: { on: 1, key: "pudding", name: "Christmas pudding", img: "pics/christmas-pudding.svg" }, parts: "Christmas pud + Pudendal nerve", a: "CHRISTMAS PUDENDAL", line: "Please don’t set fire to this one." },
+        { c1: "Little town where the inn was fully booked", c2: "Swollen vascular cushions. Patients call them piles.", pic: { on: 2, key: "haemorrhoids", name: "Haemorrhoids", own: true }, parts: "Bethlehem + Haemorrhoids", a: "BETHLEHAEMORRHOIDS", line: "The wise men brought gold, frankincense and a rubber ring." }
       ]
     },
 
@@ -127,14 +130,15 @@ window.QUIZ = {
 
     /* ---------- Draft rounds ----------
        These are switched off. Fill one in, then delete its "draft: true," to put it in the quiz.
-       Pictures go in the pics folder and sounds in the sounds folder. */
+       Load the face merges on the setup page, using the "key" names here. They stay on the quiz laptop.
+       Sounds go in the sounds folder. */
     {
       id: "r8", draft: true, theme: "booth", show: "Face Merge", name: "Who’s in the mix?", prompt: "Who’s in the mix?", kind: "buzz",
       scoring: "2 points for both names, 1 for one", points: 2, half: 1, timer: 20,
       blurb: "Two faces have been blended into one. Name both people.",
       notes: "Give half marks (H) for one name.",
       pictures: [
-        { img: "pics/merge-1.jpg", a: "First person + Second person", x: "" }
+        { key: "merge-1", img: "", a: "First person + Second person", x: "" }
       ]
     },
 
@@ -180,6 +184,7 @@ window.QUIZ = {
   },
 
   spares: [
+    { kind: "Answer Smash", q: "The duo behind “Last Christmas” (exclamation mark compulsory) + benign, disorganised overgrowth, like a Peutz–Jeghers polyp", a: "WHAMARTOMA!" },
     { kind: "Answer Smash", q: "Gift of the Magi that isn’t gold or myrrh + plant-based stimulant laxative", a: "FRANKINSENNA" },
     { kind: "Answer Smash", q: "Commonest cause of biliary colic + German fruit loaf with a marzipan middle", a: "GALLSTOLLEN" },
     { kind: "Answer Smash", q: "Sparkly tree garland + technique for placing a central line over a guidewire", a: "TINSELDINGER" },

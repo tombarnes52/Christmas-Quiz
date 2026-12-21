@@ -151,7 +151,7 @@
     (r.questions || []).forEach((d, i) => out.push(one(r, i + 1, "q" + (i + 1), d.q, d)));
     (r.lists || []).forEach((d, i) => out.push({ id: r.id + "-q" + (i + 1), n: i + 1, q: d.q, a: "", note: d.note, not: d.not || [],
       list: d.answers.concat(d.also || []).map((x) => (typeof x === "string" ? { a: x, accept: (d.accept || {})[x] || [] } : x)) }));
-    (r.smashes || []).forEach((d, i) => out.push(one(r, i + 1, "q" + (i + 1), d.c1 + " + " + d.c2, d)));
+    (r.smashes || []).forEach((d, i) => out.push(one(r, i + 1, "q" + (i + 1), [d.c1, d.c2].map((c, k) => (d.pic && d.pic.on === k + 1 ? "The picture on the big screen" : c)).join(" + "), d)));
     (r.puzzles || []).forEach((d, i) => out.push(one(r, i + 1, "q" + (i + 1), d.e + (d.suffix || ""), d)));
     let k = 0;
     (r.categories || []).forEach((c) => c.clues.forEach((d) => { k++; out.push(one(r, k, "q" + k, c.cat + ": " + d.c, d)); }));

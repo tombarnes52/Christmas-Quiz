@@ -360,6 +360,7 @@
             <div class="seg" data-k="sound"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
         </div>
         <div class="bz-grid" id="bzGrid" hidden>${S.BUZZERS.map((b, i) => `<button type="button" data-b="${i}"><span>${b.e}</span>${esc(b.name)}</button>`).join("")}</div>
+        <div class="pic-box" id="picBox"></div>
         <div class="conn-box"><i class="dot" id="setupDot"></i><p id="setupConn">Connecting to the buzzer server…</p><button class="link" id="nextServer" type="button">Try another server</button></div>
         <div class="remote-box">
           <div class="remote-qr" id="remoteQR"></div>
@@ -380,6 +381,7 @@
       st[k] = k === "showScores" ? v : v === "1";
       syncSetupControls(); rebuild(); save();
     });
+    renderPics();
     $("#hearBtn").onclick = () => { const g = $("#bzGrid"); g.hidden = !g.hidden; $("#hearBtn").textContent = g.hidden ? `Listen to all ${S.BUZZERS.length}` : "Hide the sounds"; };
     $("#bzGrid").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; Sound.unlock(); if (Sound.ctx) Sound.run(() => S.playBuzzer(Sound.ctx, +b.dataset.b)); };
     $("#nextServer").onclick = () => connectNet(game.brokerId);
@@ -387,6 +389,23 @@
       game.opened = true; Sound.unlock(); Sound.on = st.sound; save(); enterQuiz(false);
     };
     updateSetupConn(); renderSetupQR();
+  }
+  // Swap any picture for your own photo. Photos stay in this browser.
+  function renderPics(msg) {
+    const box = $("#picBox"); if (!box) return;
+    const slots = S.Pics.slots(Q); if (!slots.length) { box.hidden = true; return; }
+    const need = slots.filter((p) => !S.Pics.url(p));
+    box.innerHTML = `<p class="opt-label">Picture clues</p>
+      <p class="opt-help">Click one to use your own photo. It stays on this computer and isn’t uploaded, so do this on the laptop you’ll use on the night.</p>
+      <div class="pic-grid">${slots.map((p) => { const u = S.Pics.url(p), own = S.Pics.own(p.key);
+        return `<div class="pic-slot${u ? "" : " need"}"><label><span class="thumb">${u ? `<img src="${esc(u)}" alt="">` : "+"}</span><b>${esc(p.name)}</b><small>${own ? "Your photo" : u ? "Swap" : "Add your photo"}</small><input type="file" accept="image/*" data-key="${esc(p.key)}"></label>${own ? `<button type="button" data-rm="${esc(p.key)}" aria-label="Remove your photo of ${esc(p.name)}">×</button>` : ""}</div>`; }).join("")}</div>
+      <p class="pic-msg" aria-live="polite">${esc(msg || (need.length ? `${need.map((p) => p.name).join(", ")}: no photo yet, so ${need.length === 1 ? "that question" : "those questions"} will use a written clue.` : ""))}</p>`;
+    $$("input[type=file]", box).forEach((i) => i.onchange = async () => {
+      if (!i.files[0]) return;
+      try { const kept = await S.Pics.set(i.dataset.key, i.files[0]); renderPics(kept ? "" : "Photo added, but this browser won’t keep it after a reload."); }
+      catch (e) { renderPics(e.message); }
+    });
+    $$("[data-rm]", box).forEach((b) => b.onclick = () => { S.Pics.remove(b.dataset.rm); renderPics(); });
   }
   function syncSetupControls() {
     const st = game.settings;
@@ -633,6 +652,12 @@
     m.forEach(([v, r]) => { while (n >= v) { s += r; n -= v; } }); return s;
   }
 
+  // One side of an Answer Smash: a picture if there is one, otherwise the written clue.
+  function smashCard(d, n) {
+    const text = n === 1 ? d.c1 : d.c2, src = d.pic && d.pic.on === n ? S.Pics.url(d.pic) : "";
+    return `<div class="card c${n}${src ? " has-pic" : ""}"><p class="tag">Clue ${n}</p>${src ? `<div class="pic"><img src="${esc(src)}" alt="Picture clue"></div>` : ""}<p class="clue">${esc(text)}</p></div>`;
+  }
+
   function tpl(s) {
     switch (s.kind) {
       case "lobby": return `
@@ -670,7 +695,7 @@
       }
       case "title": {
         const r = s.round;
-        const ex = r.example ? `<div class="example"><p class="ex-l">For example</p><p class="ex-p">${esc(r.example.parts)}</p><p class="ex-a">${esc(r.example.a)}</p></div>` : "";
+        const ex = r.example ? `<div class="example">${r.example.pic ? `<img src="${esc(S.Pics.url(r.example.pic))}" alt="">` : ""}<div><p class="ex-l">For example</p><p class="ex-p">${r.example.pic ? "+ “" + esc(r.example.clue) + "”" : esc(r.example.parts)}</p><p class="ex-a">${esc(r.example.a)}</p></div></div>` : "";
         return `
         <div class="slide theme-${r.theme} kind-title">${deco(r.theme)}
           <div class="title-wrap">
@@ -711,9 +736,9 @@
         <div class="slide theme-smash kind-smash">${deco("smash")}
           <p class="eyebrow">Answer Smash · ${s.qn} of ${s.of}</p>
           <div class="smash-row">
-            <div class="card c1"><p class="tag">Clue 1</p><p class="clue">${esc(d.c1)}</p></div>
+            ${smashCard(d, 1)}
             <div class="plus" aria-hidden="true"><span>+</span></div>
-            <div class="card c2"><p class="tag">Clue 2</p><p class="clue">${esc(d.c2)}</p></div>
+            ${smashCard(d, 2)}
           </div>
           <div class="smash-answer reveal"><div class="burst" aria-hidden="true"></div><p class="parts">${esc(d.parts)}</p><p class="big">${esc(d.a)}</p></div>
           ${timerBar()}
@@ -781,7 +806,7 @@
         <div class="slide theme-booth kind-picture">${deco("booth")}
           <p class="eyebrow">${esc(r.prompt || r.show)} · ${s.qn} of ${s.of}</p>
           <div class="pic-wrap">
-            <figure class="polaroid"><img src="${esc(d.img)}" alt="Picture puzzle ${s.qn}">
+            <figure class="polaroid">${S.Pics.url(d) ? `<img src="${esc(S.Pics.url(d))}" alt="Picture puzzle ${s.qn}">` : '<div class="no-pic">Add this photo on the setup page</div>'}
               <figcaption class="pic-cap"><span class="reveal">${esc(d.a)}${d.x ? `<small>${esc(d.x)}</small>` : ""}</span></figcaption></figure>
           </div>
           ${timerBar()}
@@ -838,6 +863,8 @@
     stage.dataset.theme = s.theme || "studio"; stage.dataset.kind = s.kind;
     if (s.kind === "lobby") { renderLobbyQR(); renderSlots(); }
     if (s.kind === "sound") wireClip();
+    // If a picture won't load, fall back to the written clue.
+    $$(".card.has-pic img", slideHost).forEach((im) => im.addEventListener("error", () => im.closest(".card").classList.remove("has-pic")));
     drawTimer();
     updateBar();
   }
@@ -1142,4 +1169,5 @@
 
   /* ---------------- Start ---------------- */
   showSetup();
+  S.Pics.ready.then(() => { renderPics(); if (game && !document.body.classList.contains("in-setup")) { renderSlide(); applyStep(); } });
 })();

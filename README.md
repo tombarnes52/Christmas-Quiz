@@ -35,12 +35,18 @@ All the questions, answers and jokes are in `assets/js/content.js`.
 
 If a question has more than one right answer, add the others like this: `accept: ["Gobbler", "Stag"]`. If a wrong answer looks too much like the right one, block it: `not: ["Thyroid"]`.
 
+## Picture clues and private photos
+
+Every Answer Smash has one picture and one written clue. The drawings are in the `pics` folder.
+
+To use your own photo, click its picture on the setup page. The photo is kept in that browser on that computer and is never uploaded, so load photos on the laptop you'll use on the night. **This website and its files are public: don't put photos of patients or colleagues in the `pics` folder.** The haemorrhoids question has no built-in picture. Until you add one, it shows a written clue.
+
 ## Adding the extra rounds (face merges, phrases, theatre noises)
 
 Three more rounds are already in `assets/js/content.js`, switched off. Each one has a `draft: true,` line. Delete that line and the round goes into the quiz, before Countdown.
 
-- **Face Merge**: put the pictures in a `pics` folder, then add one line per picture:
-  `{ img: "pics/merge-1.jpg", a: "First person + Second person", x: "" },`
+- **Face Merge**: add one line per picture, each with its own key, then load the photos on the setup page:
+  `{ key: "merge-1", img: "", a: "First person + Second person", x: "" },`
   Teams get 2 points for both names. Press H to give 1 point for one name.
 - **Who Says That?**: one line per phrase:
   `{ p: "The phrase", a: "Who says it", x: "an optional extra line" },`
@@ -52,4 +58,4 @@ Each round adds about 5 minutes.
 
 ## Credits
 
-Fonts are bundled under the SIL Open Font License: Fredoka, Nunito Sans, Space Grotesk, Bungee, Special Elite, Playfair Display and Kalam, plus a condensed cut of Jost for the Countdown round. Countdown uses Futura Condensed instead if the laptop has it. The buzzers use MQTT.js (MIT) over a free public MQTT server, and the QR codes come from qrcode-generator (MIT).
+Fonts are bundled under the SIL Open Font License: Fredoka, Nunito Sans, Space Grotesk, Bungee, Special Elite, Playfair Display and Kalam, plus a condensed cut of Jost for the Countdown round. Countdown uses Futura Condensed instead if the laptop has it. The buzzers use MQTT.js (MIT) over a free public MQTT server, and the QR codes come from qrcode-generator (MIT). The Santa, turkey, penguin, snowman and Christmas tree pictures are from Google's Noto Emoji (Apache License 2.0).

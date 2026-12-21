@@ -52,4 +52,4 @@ Each round adds about 5 minutes.
 
 ## Credits
 
-Fonts are bundled under the SIL Open Font License: Fredoka, Nunito Sans, Space Grotesk, Bungee, Special Elite, Playfair Display and Kalam. The buzzers use MQTT.js (MIT) over a free public MQTT server, and the QR codes come from qrcode-generator (MIT).
+Fonts are bundled under the SIL Open Font License: Fredoka, Nunito Sans, Space Grotesk, Bungee, Special Elite, Playfair Display and Kalam, plus a condensed cut of Jost for the Countdown round. Countdown uses Futura Condensed instead if the laptop has it. The buzzers use MQTT.js (MIT) over a free public MQTT server, and the QR codes come from qrcode-generator (MIT).

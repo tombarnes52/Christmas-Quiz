@@ -26,10 +26,12 @@
 
   /* ---------------- Connection ---------------- */
   S.BROKERS = [
+    // Standard web port (443) first: these get through strict networks best.
     { id: "e", name: "Eclipse", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
-    { id: "m", name: "Mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" },
+    { id: "s", name: "Shiftr", url: "wss://public.cloud.shiftr.io:443", username: "public", password: "public" },
     { id: "x", name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt" },
-    { id: "h", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" }
+    { id: "h", name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
+    { id: "m", name: "Mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" }
   ];
   S.brokerById = (id) => S.BROKERS.find((b) => b.id === id) || null;
   S.prefix = (code) => "xmasquiz2027/" + code + "/";
@@ -38,12 +40,14 @@
   S.params = new URLSearchParams(location.search);
   S.override = S.params.get("bu") || "";
 
+  // url can be a string or a server entry from S.BROKERS (which may carry a login).
   S.connect = function (url, h) {
     h = h || {};
-    const client = mqtt.connect(url, {
-      clientId: "xq_" + S.rand(12), keepalive: 20, reconnectPeriod: 2000,
-      connectTimeout: 7000, clean: true, protocolVersion: 4
-    });
+    const b = typeof url === "string" ? { url } : url;
+    const opts = { clientId: "xq_" + S.rand(12), keepalive: 20, reconnectPeriod: 2000,
+      connectTimeout: 7000, clean: true, protocolVersion: 4 };
+    if (b.username) { opts.username = b.username; opts.password = b.password; }
+    const client = mqtt.connect(b.url, opts);
     const status = (s) => h.onStatus && h.onStatus(s);
     client.on("connect", () => { status("online"); h.onConnect && h.onConnect(); });
     client.on("reconnect", () => status("connecting"));

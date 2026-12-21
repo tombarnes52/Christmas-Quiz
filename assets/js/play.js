@@ -29,7 +29,7 @@
     for (const b of list) {
       try {
         let ref = null;
-        const c = await S.probe(b.url, 7000, { onMessage, onStatus: (s) => { if (ref && conn === ref) setConn(s); } });
+        const c = await S.probe(b, 7000, { onMessage, onStatus: (s) => { if (ref && conn === ref) setConn(s); } });
         ref = c;
         c.sub(P() + "s");
         if (list.length === 1) { conn = c; brokerId = b.id; setConn("online"); return true; }

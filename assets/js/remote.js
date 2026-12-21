@@ -25,7 +25,7 @@
     const b = S.override ? { url: S.override } : (S.brokerById(bid) || S.BROKERS[0]);
     let ref = null;
     try {
-      const c = await S.probe(b.url, 8000, {
+      const c = await S.probe(b, 8000, {
         onStatus: (s) => { if (ref) setConn(s); },
         onMessage: (topic, msg) => {
           if (topic === P() + "r/" + key) { rs = msg; render(); }

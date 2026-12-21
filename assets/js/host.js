@@ -81,7 +81,7 @@
     }
     for (const b of list) {
       try {
-        const c = await S.probe(b.url, 6500, {
+        const c = await S.probe(b, 6500, {
           onMessage, onStatus: (s) => { if (conn === c2) setConn(s); },
           onConnect: () => { if (conn === c2) publishNow(); }
         });

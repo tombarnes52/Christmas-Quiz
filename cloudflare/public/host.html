@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Quiz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/css/fonts.css?v=1">
+<link rel="stylesheet" href="/assets/css/host.css?v=1">
+<link rel="stylesheet" href="/assets/css/themes.css?v=1">
+</head>
+<body class="host in-setup">
+<div id="setup" class="setup"></div>
+
+<div id="viewport">
+  <div id="stage">
+    <div id="slideHost"></div>
+    <div id="buzzInd" class="buzz-ind" aria-live="polite"></div>
+    <div id="buzzBanner" class="buzz-banner" aria-live="assertive"></div>
+    <div id="toast" class="toast" aria-live="polite"></div>
+    <canvas id="confetti" width="1920" height="1080" aria-hidden="true"></canvas>
+    <div id="ovl" class="ovl"></div>
+  </div>
+</div>
+
+<button id="soundOff" class="sound-off" type="button" hidden>🔇 The sound is off. Click here to turn it on.</button>
+
+<div id="bar" class="bar" role="toolbar" aria-label="Quiz controls">
+  <button data-act="prev" title="Back (←)">◀</button>
+  <button data-act="next" class="wide" title="Next (→ or Space)">Next ▶</button>
+  <span class="sep"></span>
+  <button data-act="buzz" title="Open or close buzzers (B)">Buzzers</button>
+  <button data-act="correct" class="good" title="Correct (C)">✓ Correct</button>
+  <button data-act="half" title="Half marks (H)">½</button>
+  <button data-act="wrong" class="bad" title="Wrong (X)">✗ Wrong</button>
+  <span class="sep"></span>
+  <button data-act="timer" title="Start or pause the clock (T)">Timer</button>
+  <button data-act="sound" title="Play the sound again (A)">♪</button>
+  <button data-act="panel" title="Scores (P)">Scores</button>
+  <button data-act="wrote" id="wroteBtn" title="Show what everyone wrote (W)" hidden>Answers</button>
+  <button data-act="board" title="Scoreboard (S)">Board</button>
+  <button data-act="qr" title="Join code (Q)">Join</button>
+  <button data-act="settings" title="Settings">⚙</button>
+  <button data-act="help" title="Shortcuts (?)">?</button>
+  <button data-act="full" title="Full screen (F)">⛶</button>
+  <span class="bar-info"><i id="connDot" class="dot"></i><span id="connText"></span><span id="slidePos"></span></span>
+</div>
+
+<script src="/assets/vendor/qrcode.js"></script>
+<script src="/content.js"></script>
+<script src="/assets/js/shared.js?v=1"></script>
+<script src="/assets/js/marking.js?v=1"></script>
+<script src="/assets/js/buzzers.js?v=1"></script>
+<script src="/assets/js/pics.js?v=1"></script>
+<script src="/assets/js/host.js?v=1"></script>
+</body>
+</html>

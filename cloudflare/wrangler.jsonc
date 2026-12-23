@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "christmas-quiz",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  "assets": { "directory": "./public", "binding": "ASSETS", "html_handling": "none", "run_worker_first": true },
+  "durable_objects": { "bindings": [ { "name": "VAULT", "class_name": "Vault" }, { "name": "ROOM", "class_name": "Room" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Vault", "Room"] } ],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+  // Secrets, set with "wrangler secret put": SESSION_KEY (any long random text) and SETUP_KEY
+  // (one-time key for choosing the password; change it to allow the password to be reset).
+}

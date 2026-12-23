@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#13243A">
+<title data-suffix=" · Choose a password">Christmas Quiz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/css/fonts.css?v=1">
+<link rel="stylesheet" href="/assets/css/phone.css?v=1">
+</head>
+<body class="phone">
+<main id="app">
+  <section class="scr">
+    <p class="kicker" data-q="title">Christmas Quiz</p>
+    <h1>Choose the quizmaster password</h1>
+    <p class="hint">You’ll need it to run the quiz, edit the questions and add pictures. Teams won’t need it. Three random words works well.</p>
+    <form id="setupForm" class="stack">
+      <input type="text" name="username" autocomplete="username" value="quizmaster" hidden>
+      <label for="pw1">Password (at least 10 characters)</label>
+      <input id="pw1" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="pw2">Type it again</label>
+      <input id="pw2" type="password" autocomplete="new-password" required>
+      <button class="btn primary" type="submit">Save password</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </section>
+</main>
+<script src="/assets/js/login.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#13243A">
+<title data-suffix=" · Editor">Christmas Quiz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/css/fonts.css?v=1">
+<link rel="stylesheet" href="/assets/css/edit.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">Quiz editor</a>
+  <label class="pick"><span class="vh">Quiz being edited</span><select id="quizPick"></select></label>
+  <span class="save" id="save" role="status"></span>
+  <span class="grow"></span>
+  <button class="b" id="pvToggle" type="button">Preview</button>
+  <button class="b" id="newQuiz" type="button">New quiz</button>
+  <a class="b dark" href="/host">Open the quiz screen</a>
+  <details class="menu" id="menu"><summary class="b" aria-label="More">More</summary>
+    <div class="menu-box">
+      <button type="button" data-m="history">Earlier versions</button>
+      <button type="button" data-m="password">Change the password</button>
+      <button type="button" data-m="delete">Delete this quiz</button>
+      <button type="button" data-m="logout">Sign out</button>
+    </div></details>
+</header>
+<div class="bar-msg" id="barMsg" hidden></div>
+<div class="cols">
+  <nav class="nav" id="nav" aria-label="Parts of the quiz"></nav>
+  <main id="main" class="main" tabindex="-1"><p class="muted">Loading the quiz…</p></main>
+  <aside class="pv" id="pv" aria-label="Preview">
+    <div class="pv-head"><p>On the big screen</p><div class="seg" id="pvStep"><button type="button" data-s="0" class="on">Question</button><button type="button" data-s="1">Answer</button></div></div>
+    <div class="pv-frame"><iframe id="frame" title="Preview of the slide" src="/host?preview=1" tabindex="-1"></iframe></div>
+    <p class="muted" id="pvNote"></p>
+    <button class="b wide" id="pvClose" type="button">Back to editing</button>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<script src="/assets/js/shared.js?v=1"></script>
+<script src="/assets/js/marking.js?v=1"></script>
+<script src="/assets/js/edit.js?v=1"></script>
+</body>
+</html>

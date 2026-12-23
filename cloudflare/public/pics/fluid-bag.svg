@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 620" width="1040" height="1240" font-family="Arial, Helvetica, sans-serif"><defs>
+<linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D5E9F6"/><stop offset=".2" stop-color="#F3FAFE"/><stop offset=".8" stop-color="#E3F1FA"/><stop offset="1" stop-color="#B9D6EA"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE1F6" stop-opacity=".75"/><stop offset="1" stop-color="#8CC5E8" stop-opacity=".85"/></linearGradient></defs>
+<path d="M260 0V26" stroke="#7C8896" stroke-width="10" stroke-linecap="round"/>
+<path d="M112 34H408C424 34 432 44 434 58L452 462C454 492 436 508 410 510L330 516H190L110 510C84 508 66 492 68 462L86 58C88 44 96 34 112 34Z" fill="url(#a)" stroke="#7FA6C0" stroke-width="5"/>
+<path d="M84 128C150 116 210 140 270 128C330 116 380 138 437 126L452 462C454 492 436 508 410 510L330 516H190L110 510C84 508 66 492 68 462Z" fill="url(#w)"/>
+<path d="M238 44H282C290 44 290 62 282 62H238C230 62 230 44 238 44Z" fill="#fff" stroke="#7FA6C0" stroke-width="4"/>
+<g fill="#12304C" text-anchor="middle"><text x="254" y="180" font-size="31" font-weight="700">COMPOUND</text><text x="254" y="215" font-size="31" font-weight="700">SODIUM LACTATE</text><text x="260" y="250" font-size="21">Intravenous infusion BP</text>
+<text x="260" y="292" font-size="19">also known as</text><rect x="142" y="304" width="236" height="42" rx="3" fill="#10161D"/><text x="260" y="396" font-size="42" font-weight="700">1000 ml</text></g>
+<g stroke="#12304C" stroke-width="3" fill="#12304C" font-size="15"><path d="M408 170H428M412 220H430M414 270H432M416 320H434M418 370H436M420 420H438"/></g>
+<rect x="196" y="512" width="36" height="46" rx="6" fill="#E8EEF3" stroke="#7C8896" stroke-width="4"/><rect x="288" y="512" width="36" height="46" rx="6" fill="#2E8BD0" stroke="#1B5C8E" stroke-width="4"/>
+<path d="M214 558V584C214 610 236 616 262 616" fill="none" stroke="#9DB6C8" stroke-width="10" stroke-linecap="round"/><path d="M110 90L96 440" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".75"/></svg>
